@@ -1,0 +1,133 @@
+# PBB Manager — versi Laravel 13
+
+Proyek terpisah hasil pembuatan ulang inti PBB Manager (Next.js) dengan
+**Laravel 13.48 + Inertia/React + SQLite**. Bukan pengganti live; belum deploy,
+belum terhubung ke data produksi, dan tidak mengubah repo utama.
+
+## Yang sudah jalan
+
+- Portal warga: cek NOP/nama, NOP & nama tersensor, status Lunas/Belum
+  Lunas/Tidak Terbit/Sengketa, nominal mengikuti pengaturan, jatuh tempo,
+  petugas penarik.
+- Cloudflare Turnstile: widget tampil bila `TURNSTILE_SITE_KEY` terisi dan
+  token diverifikasi server bila `TURNSTILE_SECRET_KEY` terisi. Tanpa kunci
+  portal masuk mode lokal dan menampilkan peringatan.
+- PIN kwitansi: 4 digit nomor urut NOP (sebelum digit akhir) atau 4 digit
+  absolut terakhir, sama seperti versi Next.js. Kwitansi A6 siap cetak /
+  simpan PDF dari browser.
+- Login username + peran `ADMIN`, `PENARIK`, `PENGGUNA`; wajib ganti password
+  awal ditegakkan server. PENGGUNA lihat saja, PENARIK hanya wilayah
+  tugasnya, ADMIN penuh.
+- Dashboard realisasi, per dusun, pembayaran terakhir.
+- Data pajak: cari/filter/paginasi, tambah/edit/hapus (ADMIN), tandai lunas
+  satuan & bulk, detail + riwayat, export CSV, impor CSV DHKP yang tidak
+  menurunkan status LUNAS.
+- Pembayaran selalu menulis **payment ledger** dalam transaksi yang sama.
+- Pengguna: CRUD ADMIN, password tidak pernah dikirim ke browser.
+- Pengaturan desa dan backup/restore ZIP: snapshot SQLite konsisten
+  (`VACUUM INTO`), manifest checksum, template env tanpa rahasia, restore
+  tervalidasi + backup keselamatan.
+- Restore juga menerima **Backup Utuh Next.js** (format v1/v2:
+  `manifest.json` + `dev.db` Prisma + `uploads/`, `arsip-pbb/`, `maps/`,
+  `storage-maps/`). Checksum manifest dan integritas SQLite diverifikasi,
+  pengguna/data pajak/konfigurasi desa/payment ledger dipetakan ke skema
+  Laravel (password bcrypt lama tetap berlaku, login ulang sesudah impor),
+  folder file disimpan di `storage/app/pbb-next/`. Duplikat NOP+tahun
+  disimpan yang terbaru. Batas unggah 500 MB; sesuaikan
+  `upload_max_filesize`/`post_max_size` PHP untuk arsip besar.
+
+## Jalan lokal
+
+Butuh PHP 8.3+ (diuji PHP 8.4.29), Composer, Node.
+
+```bash
+composer install
+npm install
+cp .env.example .env
+# isi ADMIN_PASSWORD (min 12). Untuk data contoh lokal: SEED_DEMO=true
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate --seed
+npm run build
+php artisan serve --host=127.0.0.1 --port=8013
+```
+
+Buka `http://127.0.0.1:8013`.
+
+Akun contoh lokal (hanya bila `SEED_DEMO=true`, jangan dipakai produksi):
+`admin` memakai `ADMIN_PASSWORD` dari `.env` dan wajib ganti password;
+`petugas` / `pengguna` memakai `DEMO_PASSWORD` dari `.env`.
+
+Tes:
+
+```bash
+php artisan test
+```
+
+- Sinkron Bapenda: `POST /api/check-bapenda` (per NOP, rate-limit) dan bulk
+  petugas; halaman cek-bayar Jombang diparsing, lunas di Bapenda otomatis
+  melunasi data desa + ledger `BAPENDA_SYNC`. Saklar `enable_bapenda_sync`.
+- SPOP/LSPOP/mutasi: formulir publik `/spop` + `/pengajuan` berkode,
+  admin memproses di Pengajuan Masuk; mutasi selesai menerapkan nama baru.
+- GIS privat interaktif: peta Leaflet (chunk terpisah, dimuat hanya di
+  halaman GIS) menampilkan poligon dari GeoJSON unggahan admin, berwarna
+  menurut status bayar tahun berjalan, popup bidang, pencarian nama/NOP.
+  Data hanya disajikan ke petugas login (`/api-peta/wp`, no-store),
+  PENGGUNA ditolak. Peta dasar OpenStreetMap (butuh internet untuk tile).
+  Edit poligon: ADMIN klik bidang → "Edit titik poligon", geser penanda,
+  simpan (`PUT /peta/poligon`). Server memvalidasi geometri (cincin tertutup,
+  koordinat sah, maks 5000 titik), mencocokkan NOP bidang, membuat cadangan
+  `wp.json.bak-*`, menulis atomik, dan mencatat audit `GIS_EDIT`.
+  PENARIK/PENGGUNA tidak bisa mengedit; UI edit hanya cincin luar Polygon
+  (MultiPolygon tetap diterima server bila dikirim utuh).
+- Wizard install (`/install`): satu halaman isi desa + akun admin, cek
+  PHP/ekstensi/folder, langsung masuk dashboard; mati sendiri sesudah ada
+  pengguna pertama (portal kosong otomatis mengarah ke sana).
+- Arsip E-SPPT + parse PDF: unggah PDF/gambar per NOP+tahun, unduh
+  petugas login, hapus/parse ulang admin. Lapisan teks asli PDF diekstrak
+  langsung murni PHP (`ArchivePdfParser`, pola KkPdfParser OpenSIDOCR:
+  operator Tj/TJ/'/" termasuk hex string dan kerning) — tanpa OCR, tanpa
+  mesin/model, tanpa API luar. Foto dan PDF hasil pindai tidak punya
+  lapisan teks: status `NO_TEXT_LAYER`, admin diminta mengunggah PDF asli
+  atau mengisi manual — tidak ditebak.
+  Parse SPPT utuh mengekstrak NOP, nama WP, alamat objek (+blok/RT/RW/desa),
+  nominal yang harus dibayar, dan tahun dari format SPPT elektronik.
+  Impor massal (`/arsip-massal`): banyak PDF sekaligus atau satu ZIP berisi
+  PDF (maks 500 file/200 MB), duplikat isi (sha256) dilewati, tiap file
+  jadi draf pratinjau dengan laporan masuk/terbaca/tanpa teks/duplikat.
+  Hasil deteksi hanya **draf pratinjau**: NOP/tahun/nama/alamat/nominal
+  arsip tidak berubah
+  sampai admin memeriksa teks terbaca, mengoreksi, dan menekan Simpan
+  Koreksi (`POST /arsip/{id}/konfirmasi`, NOP divalidasi 18 digit, audit
+  `ARCHIVE_CONFIRM`). Data pajak tidak pernah disentuh jalur ini.
+- API mobile petugas kompatibel APK: connect/health, login `magicToken`
+  (token hash tersimpan, kedaluwarsa 90 hari, wajib ganti password ditolak),
+  daftar WP wilayah, detail NOP, tandai status dengan idempotensi
+  `clientOpId` + konflik 409 antrean basi, dashboard, officers, transfer +
+  respons, logs. Persiapan uji: `scripts/uji-api-mobile.php` (baca-saja,
+  `--tulis` untuk idempoten+konflik) dan checklist `docs/UJI-API-MOBILE.md`.
+- Laporan (`/laporan`, ADMIN/PENARIK; PENARIK hanya wilayahnya): ringkasan
+  + per dusun, filter tahun/status/dusun, unduh Excel `.xlsx` dan PDF
+  landscape — keduanya dibuat server tanpa dependensi baru
+  (`XlsxWriter`/`SimplePdf`). Kwitansi juga bisa diunduh PDF server
+  (`/kwitansi/{id}/pdf`, aturan PIN/login sama dengan halaman kwitansi).
+- Push notification Web Push (VAPID, paket `minishlink/web-push`):
+  halaman Notifikasi untuk mengaktifkan per perangkat + kirim uji,
+  service worker `public/sw.js`, langganan tersimpan per pengguna,
+  endpoint mati dibersihkan. Terkirim saat transfer WP dibuat (ke
+  penerima) dan pengajuan SPOP/LSPOP/mutasi masuk (ke admin). Diam saja
+  bila kunci VAPID belum diisi; buat kunci dengan `php artisan push:vapid`
+  lalu isi `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` di .env.
+  Butuh HTTPS (atau localhost) di browser.
+- Transfer antarpetugas web+mobile dengan persetujuan penerima.
+- Log aktivitas (audit) untuk impor, transfer, arsip, GIS, pengajuan,
+  sinkron Bapenda, login/status mobile.
+- Impor DHKP `.xlsx` (pembaca ZipArchive+SimpleXML tanpa dependensi baru)
+  dan CSV; `.xls` ditolak jelas; impor tidak menurunkan LUNAS.
+
+## Belum dibuat
+
+API mobile belum diuji dengan APK asli di HP (skrip + checklist uji sudah
+siap). Push belum diuji ke perangkat asli (butuh HTTPS + kunci VAPID).
+Parse arsip hanya membaca PDF berlapisan teks asli; foto/PDF pindai
+sengaja tidak di-OCR (jujur `NO_TEXT_LAYER` + koreksi manual).

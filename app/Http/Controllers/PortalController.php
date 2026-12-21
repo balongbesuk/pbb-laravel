@@ -1,0 +1,42 @@
+<?php
+namespace App\Http\Controllers;
+use App\Models\{TaxData,User};
+use App\Models\VillageConfig;
+use App\Services\Turnstile;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+class PortalController extends Controller {
+ public function index() {
+  if (!User::exists()) return redirect()->route('install');
+  return Inertia::render('Portal',['siteKey'=>config('services.turnstile.site_key'),'turnstileEnabled'=>(bool)config('services.turnstile.secret_key'),'results'=>session('results'),'message'=>session('message')]);
+ }
+ public function search(Request $request, Turnstile $turnstile) {
+  $data=$request->validate(['q'=>'required|string|max:30','cf-turnstile-response'=>'nullable|string']);
+  if (!$turnstile->verify($data['cf-turnstile-response']??null,$request->ip()))
+   return back()->with('message','Verifikasi Turnstile diperlukan.')->withInput();
+  $cfg=VillageConfig::current(); $q=trim($data['q']); $digits=preg_replace('/\D/','',$q);
+  $rows=TaxData::with('penarik:id,name,phone_number,dusun,rt,rw')->where('tahun',$cfg->tahun_pajak)
+   ->where(function($x) use($q,$digits){ $x->where('nama_wp','like',"%$q%"); if(strlen($digits)>=6) $x->orWhereRaw("replace(replace(nop,'.',''),'-','') like ?",["%$digits%"]); })
+   ->orderBy('nama_wp')->limit(20)->get();
+  $results=$rows->map(fn($t)=>[
+   'id'=>$t->id,'nop'=>$this->maskNop($t->nop),'nama_wp'=>$this->maskName($t->nama_wp),
+   'alamat'=>trim(($t->dusun?"Dusun {$t->dusun}":'').($t->rt?" RT {$t->rt}":'').($t->rw?" RW {$t->rw}":'')) ?: '—',
+   'luas_tanah'=>$t->luas_tanah,'luas_bangunan'=>$t->luas_bangunan,'status'=>$t->payment_status,
+   'tagihan'=>$cfg->show_nominal_pajak ? $t->sisa_tagihan : null,'tanggal_bayar'=>$t->tanggal_bayar?->format('Y-m-d'),
+   'updated_at'=>$t->updated_at?->format('Y-m-d H:i'),
+   'petugas'=>$t->penarik?['nama'=>$t->penarik->name,'wilayah'=>trim("{$t->penarik->dusun} RT {$t->penarik->rt} RW {$t->penarik->rw}")]:null,
+  ])->all();
+  return back()->with('results',$results)->with('message',$results?null:'Data tidak ditemukan.')->withInput();
+ }
+ public function pin(Request $request) {
+  $data=$request->validate(['id'=>'required|integer','pin'=>'required|digits:4']);
+  $tax=TaxData::findOrFail($data['id']);
+  $digits=preg_replace('/\D/','',$tax->nop);
+  $valid=[substr($digits,13,4),substr($digits,-4)]; // nomor urut NOP (sebelum digit akhir) atau 4 digit absolut terakhir, sama seperti versi Next.js
+  if (!collect($valid)->contains(fn($v)=>hash_equals($v,$data['pin']))) return back()->withErrors(['pin'=>'PIN Salah.']);
+  $request->session()->put('pin_verified.'.$tax->id,true);
+  return redirect()->route('receipt',$tax);
+ }
+ private function maskNop(string $nop): string { $d=preg_replace('/\D/','',$nop); return strlen($d)>=4 ? substr($d,0,2).'.'.substr($d,2,2).'.XXX.XXX-XXXX.X' : 'XXX'; }
+ private function maskName(string $name): string { $p=preg_split('/\s+/',$name); return $p[0].(count($p)>1?' '.implode(' ',array_map(fn($x)=>mb_substr($x,0,1).'.',array_slice($p,1))):''); }
+}

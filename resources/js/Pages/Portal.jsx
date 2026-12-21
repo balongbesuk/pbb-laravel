@@ -1,0 +1,67 @@
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react'
+import { Search, MapPin, Ruler, Wallet, User, Printer, Landmark, Info } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { rp, statusBadge } from '../Layout'
+export default function Portal({siteKey,turnstileEnabled,results,message}) {
+  const {village,errors}=usePage().props
+  const form=useForm({q:'','cf-turnstile-response':''})
+  const [pinFor,setPinFor]=useState(null); const pinForm=useForm({id:'',pin:''})
+  const box=useRef(null)
+  useEffect(()=>{ if(!siteKey) return
+    const s=document.createElement('script'); s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async=true
+    s.onload=()=>window.turnstile?.render(box.current,{sitekey:siteKey,appearance:'always',callback:t=>form.setData('cf-turnstile-response',t)})
+    document.head.appendChild(s); return ()=>s.remove()
+  },[siteKey])
+  const submit=e=>{e.preventDefault(); form.post('/cek',{preserveScroll:true})}
+  return <div className="min-h-screen bg-[#050B14] text-white">
+    <Head title="Cek Status PBB"/>
+    <header className="max-w-5xl mx-auto px-4 py-5 flex items-center justify-between">
+      <div className="flex items-center gap-3"><div className="bg-emerald-500 rounded-xl p-2"><Landmark/></div>
+      <div><div className="font-black">PBB Manager</div><div className="text-xs text-blue-200/70">Desa {village?.nama_desa} · {village?.kecamatan} · {village?.kabupaten}</div></div></div>
+      <Link href="/login" className="btn bg-white text-[#0A192F]">Login Petugas</Link>
+    </header>
+    <main className="max-w-3xl mx-auto px-4 pb-16 pt-6 space-y-5">
+      <section className="rounded-3xl bg-[#0A192F] border border-white/10 p-6 text-center shadow-2xl">
+        <h1 className="text-2xl font-black uppercase tracking-tight">Cek Status PBB</h1>
+        <p className="text-sm text-blue-200/70 mt-2">Masukkan NOP atau Nama Wajib Pajak untuk melihat informasi pembayaran Pajak Bumi dan Bangunan tahun {village?.tahun_pajak}.</p>
+        <form onSubmit={submit} className="mt-6 space-y-3">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1"><Search className="absolute left-3.5 top-3.5 text-slate-400"/>
+              <input className="input pl-11 !h-12 !rounded-2xl text-slate-900" value={form.data.q} onChange={e=>form.setData('q',e.target.value)} placeholder="Misal: 35.17.118... atau NAMA ANDA" maxLength={30} required/></div>
+            <button className="btn btn-green !h-12 sm:w-32 !rounded-2xl" disabled={form.processing}>{form.processing?'Mencari…':'Cari Data'}</button>
+          </div>
+          {siteKey?<div ref={box} className="flex justify-center min-h-[65px]"/>:
+            <div className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-3">Mode lokal: Turnstile belum dikonfigurasi. Isi TURNSTILE_SITE_KEY dan TURNSTILE_SECRET_KEY untuk mengaktifkannya.</div>}
+          {errors.q&&<p className="text-rose-400 text-sm">{errors.q}</p>}
+        </form>
+        <div className="mt-5 flex gap-3 text-left text-xs bg-amber-50/10 border border-amber-500/30 text-amber-200 rounded-2xl p-4"><Info className="shrink-0" size={18}/>
+          <p><b>Info:</b> Warga dapat mengecek status pelunasan dari halaman ini. Cetak kwitansi memerlukan PIN 4 digit terakhir NOP dari SPPT.</p></div>
+      </section>
+      {message&&<div className="rounded-2xl border border-orange-500/30 bg-orange-950/40 text-orange-300 p-4 text-center font-semibold">{message}</div>}
+      {results?.map(item=><article key={item.id} className="rounded-3xl bg-[#0A192F] border border-white/10 overflow-hidden">
+        <div className="p-5 bg-gradient-to-r from-[#0F203B] to-[#0A192F]/50 border-b border-white/5 flex justify-between gap-4">
+          <div><p className="text-[11px] font-black uppercase tracking-widest text-blue-300/80">{item.nop}</p>
+          <h2 className="text-xl font-black">{item.nama_wp}</h2></div>{statusBadge(item.status)}</div>
+        <div className="p-5 grid sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm text-blue-100">
+          <div><div className="text-[11px] uppercase font-bold text-blue-200/50 flex gap-1"><MapPin size={14}/>Alamat Objek</div><b>{item.alamat}</b></div>
+          <div><div className="text-[11px] uppercase font-bold text-blue-200/50 flex gap-1"><Ruler size={14}/>Luas Objek</div><b>T: {item.luas_tanah} m² · B: {item.luas_bangunan} m²</b></div>
+          {item.tagihan!==null&&<div><div className="text-[11px] uppercase font-bold text-blue-200/50 flex gap-1"><Wallet size={14}/>Sisa Tagihan</div><b className="text-emerald-400 text-lg">{rp(item.tagihan)}</b></div>}
+          <div><div className="text-[11px] uppercase font-bold text-blue-200/50 flex gap-1"><User size={14}/>Petugas Penarik</div><b>{item.petugas?.nama||'Belum Ada Petugas'}</b></div>
+          <div><div className="text-[11px] uppercase font-bold text-blue-200/50">Jatuh Tempo</div><b>{village?.jatuh_tempo} {village?.tahun_pajak}</b></div>
+          {item.tanggal_bayar&&<div><div className="text-[11px] uppercase font-bold text-blue-200/50">Terbayar</div><b>{item.tanggal_bayar}</b></div>}
+        </div>
+        {item.status==='LUNAS'&&village?.show_receipt_public&&<div className="p-4 bg-[#050B14]/40 border-t border-white/5">
+          <button className="btn btn-green w-full" onClick={()=>{setPinFor(item);pinForm.setData({id:item.id,pin:''})}}><Printer size={18}/>Cetak Bukti Lunas</button></div>}
+      </article>)}
+    </main>
+    {pinFor&&<div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+      <form onSubmit={e=>{e.preventDefault();pinForm.post('/cek/pin')}} className="bg-white text-slate-900 rounded-3xl p-6 w-full max-w-sm space-y-4">
+        <h2 className="text-xl font-black">Verifikasi PIN NOP</h2>
+        <p className="text-sm text-slate-600">Masukkan 4 digit nomor urut NOP (sebelum digit paling akhir) dari SPPT fisik.</p>
+        <input className="input text-center text-2xl tracking-[.5em]" inputMode="numeric" maxLength={4} value={pinForm.data.pin} onChange={e=>pinForm.setData('pin',e.target.value.replace(/\D/g,''))} autoFocus/>
+        {errors.pin&&<p className="text-rose-600 text-sm font-semibold">{errors.pin}</p>}
+        <div className="flex gap-2"><button type="button" className="btn btn-light flex-1" onClick={()=>setPinFor(null)}>Batal</button>
+        <button className="btn btn-green flex-1" disabled={pinForm.processing}>Verifikasi</button></div>
+      </form></div>}
+  </div>
+}

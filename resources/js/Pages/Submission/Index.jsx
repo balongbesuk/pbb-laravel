@@ -1,0 +1,9 @@
+import Layout from '../../Layout'
+import { Head, router } from '@inertiajs/react'
+export default function Index({rows}){
+ return <Layout title="Pengajuan Masuk"><Head title="Pengajuan"/>
+ <div className="card overflow-x-auto"><table className="table"><thead><tr><th>Kode</th><th>Jenis</th><th>Pemohon</th><th>NOP</th><th>Status</th><th>Aksi</th></tr></thead>
+ <tbody>{rows.data.map(s=><tr key={s.id}><td>{s.code}</td><td>{s.type}</td><td>{s.nama_pemohon}<div className="text-xs text-slate-500">{s.keterangan}</div></td><td>{s.nop}</td><td>{s.status}</td>
+ <td><select className="input" defaultValue={s.status} onChange={e=>router.post(`/pengajuan-masuk/${s.id}`,{status:e.target.value})}>
+  {['DIAJUKAN','DIPROSES','SELESAI','DITOLAK'].map(x=><option key={x}>{x}</option>)}</select></td></tr>)}</tbody></table></div></Layout>
+}
