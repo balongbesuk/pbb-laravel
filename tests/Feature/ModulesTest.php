@@ -35,6 +35,23 @@ class ModulesTest extends TestCase {
   $this->actingAs($this->admin)->post("/pengajuan-masuk/{$s->id}",['status'=>'SELESAI'])->assertRedirect();
   $this->assertSame('Budi Baru',$this->tax->fresh()->nama_wp);
  }
+ public function test_submission_pecah_sppt(): void {
+  $bidang=[['nama_wp'=>'Budi','alamat'=>'Jl A','luas_tanah'=>100,'luas_bangunan'=>40],
+           ['nama_wp'=>'Ani','alamat'=>'Jl A','luas_tanah'=>80,'luas_bangunan'=>0]];
+  $this->post('/pengajuan',['type'=>'PECAH','nop'=>$this->tax->nop,'nama_pemohon'=>'Budi',
+   'data'=>['dasar'=>'WARIS','bidang'=>$bidang]])->assertRedirect()->assertSessionHas('success');
+  $s=Submission::where('type','PECAH')->first(); $this->assertNotNull($s);
+  $this->assertStringStartsWith('PECAH-',$s->code);
+  $this->assertSame('WARIS',$s->data['dasar']); $this->assertCount(2,$s->data['bidang']);
+  // Satu bidang saja / tanpa NOP / dasar tidak sah ditolak.
+  $this->post('/pengajuan',['type'=>'PECAH','nop'=>$this->tax->nop,'nama_pemohon'=>'Budi',
+   'data'=>['dasar'=>'WARIS','bidang'=>[$bidang[0]]]])->assertSessionHasErrors('data.bidang');
+  $this->post('/pengajuan',['type'=>'PECAH','nama_pemohon'=>'Budi',
+   'data'=>['dasar'=>'WARIS','bidang'=>$bidang]])->assertSessionHasErrors('nop');
+  $this->post('/pengajuan',['type'=>'PECAH','nop'=>$this->tax->nop,'nama_pemohon'=>'Budi',
+   'data'=>['dasar'=>'LAIN','bidang'=>$bidang]])->assertSessionHasErrors('data.dasar');
+  $this->assertSame(1,Submission::where('type','PECAH')->count());
+ }
  public function test_gis_private_and_upload(): void {
   $this->get('/api-peta/wp')->assertRedirect('/login');
   $geo=json_encode(['type'=>'FeatureCollection','features'=>[['type'=>'Feature','geometry'=>null,'properties'=>['nop'=>'x']]]]);

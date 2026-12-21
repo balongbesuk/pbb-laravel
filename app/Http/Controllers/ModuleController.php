@@ -10,11 +10,24 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class ModuleController extends Controller {
- // --- SPOP/LSPOP/MUTASI ---
- public function submissionForm() { return Inertia::render('Submission/Form',['village'=>VillageConfig::current()]); }
+ // --- SPOP/LSPOP/MUTASI/PECAH ---
+ public function submissionForm(Request $r) {
+  $type=in_array($r->query('type'),['SPOP','LSPOP','MUTASI','PECAH'],true)?$r->query('type'):'SPOP';
+  return Inertia::render('Submission/Form',['village'=>VillageConfig::current(),'initialType'=>$type]);
+ }
  public function submissionStore(Request $r) {
-  $d=$r->validate(['type'=>'required|in:SPOP,LSPOP,MUTASI','nop'=>'nullable|string|max:30','nama_pemohon'=>'required|string|max:150',
-   'alamat'=>'nullable|string|max:255','telepon'=>'nullable|string|max:30','keterangan'=>'nullable|string|max:2000','data'=>'nullable|array']);
+  $d=$r->validate(['type'=>'required|in:SPOP,LSPOP,MUTASI,PECAH','nop'=>'nullable|required_if:type,PECAH|string|max:30','nama_pemohon'=>'required|string|max:150',
+   'alamat'=>'nullable|string|max:255','telepon'=>'nullable|string|max:30','keterangan'=>'nullable|string|max:2000','data'=>'nullable|array',
+   'data.nama_baru'=>'nullable|string|max:150',
+   // Pecah SPPT (pemecahan, seperti Mutasi/Pemecahan di Next): dasar + minimal 2 bidang hasil pecahan.
+   'data.dasar'=>'nullable|required_if:type,PECAH|in:JUAL_BELI,HIBAH,WARIS',
+   'data.bidang'=>'nullable|required_if:type,PECAH|array|min:2|max:20',
+   'data.bidang.*.nama_wp'=>'required_with:data.bidang|string|max:150',
+   'data.bidang.*.alamat'=>'nullable|string|max:255',
+   'data.bidang.*.luas_tanah'=>'required_with:data.bidang|numeric|min:0|max:10000000',
+   'data.bidang.*.luas_bangunan'=>'nullable|numeric|min:0|max:10000000']);
+  if ($d['type']!=='PECAH') { unset($d['data']['dasar'],$d['data']['bidang']); }
+  if ($d['type']!=='MUTASI') { unset($d['data']['nama_baru']); }
   $s=Submission::create($d+['code'=>strtoupper($d['type']).'-'.now()->format('Ymd').'-'.strtoupper(Str::random(6))]);
   AuditLog::record('SUBMISSION_CREATE','Submission',$s->code,$s->type.' oleh '.$s->nama_pemohon);
   $adminIds=User::where('role','ADMIN')->pluck('id')->all();

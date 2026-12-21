@@ -74,7 +74,7 @@ php artisan test
 - Sinkron Bapenda: `POST /api/check-bapenda` (per NOP, rate-limit) dan bulk
   petugas; halaman cek-bayar Jombang diparsing, lunas di Bapenda otomatis
   melunasi data desa + ledger `BAPENDA_SYNC`. Saklar `enable_bapenda_sync`.
-- SPOP/LSPOP/mutasi: formulir publik `/spop` + `/pengajuan` berkode,
+- SPOP/LSPOP/mutasi/pecah SPPT: menu Layanan Mandiri di frontpage, formulir publik `/spop` + `/pengajuan` (pecah: `/pengajuan?type=PECAH`, dasar jual beli/hibah/waris + daftar bidang hasil pecahan) berkode,
   admin memproses di Pengajuan Masuk; mutasi selesai menerapkan nama baru.
 - GIS privat interaktif: peta Leaflet (chunk terpisah, dimuat hanya di
   halaman GIS) menampilkan poligon dari GeoJSON unggahan admin, berwarna

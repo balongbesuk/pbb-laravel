@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react'
-import { Search, MapPin, Ruler, Wallet, User, Printer, Landmark, Info, FileDown } from 'lucide-react'
+import { Search, MapPin, Ruler, Wallet, User, Printer, Landmark, Info, FileDown, FilePlus2, FileText, Split } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { rp, statusBadge } from '../Layout'
 import PublicMap from './PublicMap'
@@ -36,6 +36,25 @@ export default function Portal({siteKey,turnstileEnabled,results,message,publicM
         </form>
         <div className="mt-5 flex gap-3 text-left text-xs bg-amber-50/10 border border-amber-500/30 text-amber-200 rounded-2xl p-4"><Info className="shrink-0" size={18}/>
           <p><b>Info:</b> Warga dapat mengecek status pelunasan dari halaman ini. Cetak kwitansi dan unduh E-SPPT memerlukan PIN 4 digit nomor urut NOP dari SPPT.</p></div>
+      </section>
+      <section className="space-y-4">
+        <div className="flex items-center gap-4"><div className="h-px flex-1 bg-gradient-to-r from-transparent via-emerald-500/30 to-transparent"/>
+        <span className="text-[10px] font-black uppercase tracking-[.3em] text-blue-200/50">Layanan Mandiri</span>
+        <div className="h-px flex-1 bg-gradient-to-r from-emerald-500/30 via-emerald-500/30 to-transparent"/></div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Link href="/pengajuan" title="Pengajuan SPPT PBB Baru" className="flex items-center gap-4 p-4 rounded-3xl bg-white/5 hover:bg-white/10 border border-white/5 hover:border-emerald-500/30 transition-all active:scale-[.98]">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center shrink-0"><FilePlus2 className="text-emerald-400"/></div>
+            <div><p className="text-xs font-black uppercase tracking-widest text-emerald-400">Pengajuan Baru</p>
+            <p className="text-[10px] font-medium text-blue-200/60">Daftarkan Objek Pajak Baru</p></div></Link>
+          <Link href="/spop" title="Isi Formulir SPOP / LSPOP" className="flex items-center gap-4 p-4 rounded-3xl bg-white/5 hover:bg-white/10 border border-white/5 hover:border-amber-500/30 transition-all active:scale-[.98]">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/10 flex items-center justify-center shrink-0"><FileText className="text-amber-500"/></div>
+            <div><p className="text-xs font-black uppercase tracking-widest text-amber-500">SPOP / LSPOP</p>
+            <p className="text-[10px] font-medium text-blue-200/60">Form SPOP / LSPOP Mandiri</p></div></Link>
+          <Link href="/pengajuan?type=PECAH" title="Pengajuan Pecah SPPT" className="flex items-center gap-4 p-4 rounded-3xl bg-white/5 hover:bg-white/10 border border-white/5 hover:border-sky-500/30 transition-all active:scale-[.98]">
+            <div className="w-12 h-12 rounded-2xl bg-sky-500/10 flex items-center justify-center shrink-0"><Split className="text-sky-400"/></div>
+            <div><p className="text-xs font-black uppercase tracking-widest text-sky-400">Pecah SPPT</p>
+            <p className="text-[10px] font-medium text-blue-200/60">Pengajuan Pemecahan Objek Pajak</p></div></Link>
+        </div>
       </section>
       {publicMapEnabled&&<PublicMap/>}
       {message&&<div className="rounded-2xl border border-orange-500/30 bg-orange-950/40 text-orange-300 p-4 text-center font-semibold">{message}</div>}
