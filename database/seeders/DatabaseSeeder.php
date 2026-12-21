@@ -13,8 +13,8 @@ class DatabaseSeeder extends Seeder {
   if (!$adminPass || strlen($adminPass)<12) throw new \RuntimeException('ADMIN_PASSWORD wajib diisi minimal 12 karakter.');
   $admin=User::firstOrCreate(['username'=>'admin'],['name'=>'Super Admin','password'=>Hash::make($adminPass),'role'=>'ADMIN','must_change_password'=>true]);
   if (!env('SEED_DEMO')) return;
-  $petugas=User::updateOrCreate(['username'=>'petugas'],['name'=>'Petugas Penarik','password'=>Hash::make(env('DEMO_PASSWORD','petugas-demo-123')),'role'=>'PENARIK','dusun'=>'Balongbesuk','rt'=>'001','rw'=>'001','must_change_password'=>false]);
-  User::updateOrCreate(['username'=>'pengguna'],['name'=>'Pengguna Lihat Saja','password'=>Hash::make(env('DEMO_PASSWORD','petugas-demo-123')),'role'=>'PENGGUNA','must_change_password'=>false]);
+  $petugas=User::updateOrCreate(['username'=>'petugas'],['name'=>'Petugas Penarik','password'=>Hash::make(env('DEMO_PASSWORD') ?: throw new \RuntimeException('DEMO_PASSWORD wajib diisi untuk SEED_DEMO')),'role'=>'PENARIK','dusun'=>'Balongbesuk','rt'=>'001','rw'=>'001','must_change_password'=>false]);
+  User::updateOrCreate(['username'=>'pengguna'],['name'=>'Pengguna Lihat Saja','password'=>Hash::make(env('DEMO_PASSWORD') ?: throw new \RuntimeException('DEMO_PASSWORD wajib diisi untuk SEED_DEMO')),'role'=>'PENGGUNA','must_change_password'=>false]);
   $names=['Budi Santoso','Siti Aminah','Agus Wijaya','Dewi Lestari','Joko Prasetyo','Rina Marlina','Slamet Riyadi','Fitri Rahmawati','Hendra Gunawan','Sri Wahyuni',' Bambang Sutrisno','Ani Kusuma','Dedi Supriadi','Maya Putri','Rudi Hartono','Lilis Suryani','Eko Purnomo','Nur Hidayah','Wawan Setiawan','Tuti Alawiyah','Fajar Ramadhan','Intan Permata','Yusuf Maulana','Ratna Sari'];
   $dusun=['Balongbesuk','Krajan','Sumberjo'];
   foreach($names as $i=>$name){

@@ -25,3 +25,25 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# PBB: jangan sampai data/rahasia ikut ter-push
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+*.db
+*.key
+*.pem
+*.zip
+*.tar.gz
+*.pdf
+/database/*.sqlite*
+/storage/app/backups/
+/storage/app/pbb-next/
+/storage/app/pbb-next-lama-*/
+/storage/app/private/*
+!/storage/app/private/.gitignore
+/storage/inertia-devtools/*
+!/storage/inertia-devtools/.gitignore
+*.muse-github-snapshot-sync.json
+*.muse-github-snapshot-sync.json.tmp-*
