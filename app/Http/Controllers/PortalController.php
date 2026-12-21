@@ -4,11 +4,46 @@ use App\Models\{TaxData,User};
 use App\Models\VillageConfig;
 use App\Services\Turnstile;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 class PortalController extends Controller {
  public function index() {
   if (!User::exists()) return redirect()->route('install');
-  return Inertia::render('Portal',['siteKey'=>config('services.turnstile.site_key'),'turnstileEnabled'=>(bool)config('services.turnstile.secret_key'),'results'=>session('results'),'message'=>session('message')]);
+  return Inertia::render('Portal',['siteKey'=>config('services.turnstile.site_key'),'turnstileEnabled'=>(bool)config('services.turnstile.secret_key'),'results'=>session('results'),'message'=>session('message'),'publicMapEnabled'=>(bool)VillageConfig::current()->enable_public_gis]);
+ }
+
+ // Peta publik halaman depan (seperti Next): hanya bila saklar admin aktif.
+ // Properti GeoJSON asli dibuang semua; yang keluar hanya nama tersensor,
+ // NOP tersensor, blok/wilayah, status, dan nominal bila pengaturan mengizinkan.
+ public function publicMap() {
+  $cfg=VillageConfig::current();
+  abort_unless($cfg->enable_public_gis,404);
+  $path=Storage::disk('local')->path('pbb-next/maps/wp.json');
+  if (!is_file($path)) $path=storage_path('app/pbb-next/maps/wp.json');
+  if (!is_file($path)) $path=storage_path('app/pbb-next/storage-maps/wp.json');
+  if (!is_file($path)) return response()->json(['type'=>'FeatureCollection','features'=>[]]);
+  $geo=json_decode(file_get_contents($path),true);
+  if (!is_array($geo) || !is_array($geo['features']??null))
+   return response()->json(['type'=>'FeatureCollection','features'=>[]]);
+  $tax=TaxData::where('tahun',$cfg->tahun_pajak)->get()
+   ->keyBy(fn($t)=>preg_replace('/\D/','',$t->nop));
+  $features=[];
+  foreach($geo['features'] as $feature){
+   if (!is_array($feature) || !isset($feature['geometry'])) continue;
+   $p=is_array($feature['properties']??null)?$feature['properties']:[];
+   $nop=preg_replace('/\D/','',(string)($p['fullNop']??$p['nop']??''));
+   $t=$tax[$nop]??null;
+   $features[]=['type'=>'Feature','geometry'=>$feature['geometry'],'properties'=>[
+    'nama'=>$this->maskName((string)($t?->nama_wp ?? $p['name'] ?? $p['nama_wp'] ?? 'Bidang')),
+    'nop'=>$nop?$this->maskNop($nop):null,
+    'blok'=>isset($p['blok'])?(string)$p['blok']:null,
+    'wilayah'=>$t?trim(($t->dusun?"Dusun {$t->dusun}":'').($t->rt?" RT {$t->rt}":'').($t->rw?" RW {$t->rw}":'')) ?: null:null,
+    'payment_status'=>$t?->payment_status,
+    'nominal'=>$cfg->show_nominal_pajak && $t ? $t->sisa_tagihan : null,
+   ]];
+  }
+  return response()->json(['type'=>'FeatureCollection','features'=>$features],200,
+   ['Content-Type'=>'application/geo+json','Cache-Control'=>'no-store']);
  }
  public function search(Request $request, Turnstile $turnstile) {
   $data=$request->validate(['q'=>'required|string|max:30','cf-turnstile-response'=>'nullable|string']);

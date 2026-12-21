@@ -7,6 +7,7 @@ Route::post('/install',[InstallController::class,'store'])->middleware('throttle
 Route::get('/', [PortalController::class,'index'])->name('portal');
 Route::redirect('/portal', '/');
 Route::post('/cek', [PortalController::class,'search'])->middleware('throttle:30,1')->name('portal.search');
+Route::get('/api-peta/publik', [PortalController::class,'publicMap'])->middleware('throttle:30,1')->name('portal.map');
 Route::post('/cek/pin', [PortalController::class,'pin'])->middleware('throttle:10,1')->name('portal.pin');
 Route::get('/kwitansi/{tax}', ReceiptController::class)->name('receipt');
 Route::get('/kwitansi/{tax}/pdf', [ReceiptController::class,'pdf'])->name('receipt.pdf');

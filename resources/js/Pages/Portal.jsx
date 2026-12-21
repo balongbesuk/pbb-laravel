@@ -2,7 +2,8 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react'
 import { Search, MapPin, Ruler, Wallet, User, Printer, Landmark, Info, FileDown } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { rp, statusBadge } from '../Layout'
-export default function Portal({siteKey,turnstileEnabled,results,message}) {
+import PublicMap from './PublicMap'
+export default function Portal({siteKey,turnstileEnabled,results,message,publicMapEnabled}) {
   const {village,errors}=usePage().props
   const form=useForm({q:'','cf-turnstile-response':''})
   const [pinFor,setPinFor]=useState(null); const pinForm=useForm({id:'',pin:'',tujuan:'kwitansi'})
@@ -37,6 +38,7 @@ export default function Portal({siteKey,turnstileEnabled,results,message}) {
         <div className="mt-5 flex gap-3 text-left text-xs bg-amber-50/10 border border-amber-500/30 text-amber-200 rounded-2xl p-4"><Info className="shrink-0" size={18}/>
           <p><b>Info:</b> Warga dapat mengecek status pelunasan dari halaman ini. Cetak kwitansi dan unduh E-SPPT memerlukan PIN 4 digit nomor urut NOP dari SPPT.</p></div>
       </section>
+      {publicMapEnabled&&<PublicMap/>}
       {message&&<div className="rounded-2xl border border-orange-500/30 bg-orange-950/40 text-orange-300 p-4 text-center font-semibold">{message}</div>}
       {results?.map(item=><article key={item.id} className="rounded-3xl bg-[#0A192F] border border-white/10 overflow-hidden">
         <div className="p-5 bg-gradient-to-r from-[#0F203B] to-[#0A192F]/50 border-b border-white/5 flex justify-between gap-4">

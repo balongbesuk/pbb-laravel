@@ -231,6 +231,7 @@ class NextBackupImporter
                     'show_receipt_public' => (int) (bool) ($c['showReceiptPublic'] ?? true),
                     'admin_fee' => $c['adminFee'] ?? 2000, 'bapenda_url' => $c['bapendaUrl'] ?? null,
                     'enable_bapenda_sync' => (int) (bool) ($c['enableBapendaSync'] ?? false),
+                    'enable_public_gis' => (int) (bool) ($c['enablePublicGis'] ?? true),
                     'created_at' => now(), 'updated_at' => $this->date($c['updatedAt'] ?? null),
                 ]);
             }

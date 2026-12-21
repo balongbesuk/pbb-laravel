@@ -87,6 +87,12 @@ php artisan test
   `wp.json.bak-*`, menulis atomik, dan mencatat audit `GIS_EDIT`.
   PENARIK/PENGGUNA tidak bisa mengedit; UI edit hanya cincin luar Polygon
   (MultiPolygon tetap diterima server bila dikirim utuh).
+- Peta publik halaman depan: saklar admin `enable_public_gis` di
+  Pengaturan (default aktif seperti Next, ikut terbawa restore backup
+  Next). Endpoint `/api-peta/publik` rate-limit 30/menit, properti
+  GeoJSON asli dibuang: hanya nama tersensor, NOP tersensor, blok/wilayah,
+  status bayar, dan nominal sisa tagihan bila `show_nominal_pajak` aktif.
+  Saklar mati = endpoint 404 dan peta tidak tampil di portal.
 - Wizard install (`/install`): satu halaman isi desa + akun admin, cek
   PHP/ekstensi/folder, langsung masuk dashboard; mati sendiri sesudah ada
   pengguna pertama (portal kosong otomatis mengarah ke sana).
