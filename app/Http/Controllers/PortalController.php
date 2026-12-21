@@ -1,6 +1,6 @@
 <?php
 namespace App\Http\Controllers;
-use App\Models\{TaxData,User};
+use App\Models\{PaymentLedger,TaxData,User};
 use App\Models\VillageConfig;
 use App\Services\Turnstile;
 use Illuminate\Http\Request;
@@ -9,7 +9,14 @@ use Inertia\Inertia;
 class PortalController extends Controller {
  public function index() {
   if (!User::exists()) return redirect()->route('install');
-  return Inertia::render('Portal',['siteKey'=>config('services.turnstile.site_key'),'turnstileEnabled'=>(new Turnstile)->enabled(),'results'=>session('results'),'message'=>session('message'),'publicMapEnabled'=>(bool)VillageConfig::current()->enable_public_gis]);
+  $cfg=VillageConfig::current();
+  $mask=function($n){$a=preg_split('/\s+/',trim((string)$n));return ($a[0]??'').(count($a)>1?' '.implode(' ',array_map(fn($x)=>mb_substr($x,0,1).'.',array_slice($a,1))):'');};
+  $terakhir=PaymentLedger::where('tahun',$cfg->tahun_pajak)->where('to_status','LUNAS')->latest()->limit(5)->get()
+   ->map(fn($l)=>['nama'=>$mask($l->nama_wp),'tanggal'=>$l->tanggal_bayar?->format('Y-m-d')??$l->created_at?->format('Y-m-d'),'nominal'=>$cfg->show_nominal_pajak?max(0,(float)$l->amount_after-(float)$l->amount_before):null]);
+  $belum=TaxData::where('tahun',$cfg->tahun_pajak)->where('payment_status','BELUM_LUNAS')
+   ->selectRaw("coalesce(dusun,'-') wilayah,count(*) jumlah_objek,sum(sisa_tagihan) total_tagihan")->groupBy('dusun')->orderByDesc('jumlah_objek')->limit(10)->get()
+   ->map(fn($x)=>['wilayah'=>$x->wilayah,'jumlah_objek'=>(int)$x->jumlah_objek,'total_tagihan'=>$cfg->show_nominal_pajak?(float)$x->total_tagihan:null]);
+  return Inertia::render('Portal',['siteKey'=>config('services.turnstile.site_key'),'turnstileEnabled'=>(new Turnstile)->enabled(),'results'=>session('results'),'message'=>session('message'),'publicMapEnabled'=>(bool)$cfg->enable_public_gis,'pembayaranTerakhir'=>$terakhir,'belumBayarPerWilayah'=>$belum,'epay_url'=>$cfg->epay_url??null]);
  }
 
  // Peta publik halaman depan (seperti Next): hanya bila saklar admin aktif.

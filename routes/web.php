@@ -1,5 +1,5 @@
 <?php
-use App\Http\Controllers\{AppNotificationController,AssignmentController,AuthController,BackupController,DashboardController,EspptController,PortalController,ProfileController,PushController,ReceiptController,ReportController,SettingsController,TaxDataController,UserController,ModuleController,InstallController};
+use App\Http\Controllers\{AppNotificationController,AssignmentController,AuthController,BackupController,DashboardController,EspptController,PortalController,ProfileController,PushController,ReceiptController,ReportController,SettingsController,TaxDataController,UserController,ModuleController,InstallController,ParityController,GisParityController,SubmissionDocController};
 use Illuminate\Support\Facades\Route;
 
 Route::get('/install',[InstallController::class,'index'])->name('install');
@@ -13,6 +13,8 @@ Route::get('/kwitansi/{tax}', ReceiptController::class)->name('receipt');
 Route::get('/kwitansi/{tax}/pdf', [ReceiptController::class,'pdf'])->name('receipt.pdf');
 Route::get('/esppt/{tax}/unduh', [EspptController::class,'download'])->middleware('throttle:10,1')->name('esppt.download');
 Route::get('/tanda-tangan/{user}', [ProfileController::class,'showSignature'])->middleware('throttle:30,1')->name('profile.signature.show');
+Route::get('/api/publik/pembayaran-terakhir',[ParityController::class,'publicRecentPayments'])->middleware('throttle:30,1');
+Route::get('/api/publik/belum-bayar-wilayah',[ParityController::class,'publicRegionUnpaid'])->middleware('throttle:30,1');
 Route::get('/spop',[ModuleController::class,'submissionForm'])->name('spop');
 Route::get('/pengajuan',[ModuleController::class,'submissionForm'])->name('pengajuan');
 Route::post('/pengajuan',[ModuleController::class,'submissionStore'])->middleware('throttle:10,1')->name('submission.store');
@@ -27,6 +29,14 @@ Route::middleware('auth')->group(function(){
     Route::post('/ganti-password',[AuthController::class,'updatePassword'])->name('password.update');
     Route::middleware('password.changed')->group(function(){
         Route::get('/dashboard',DashboardController::class)->name('dashboard');
+        Route::get('/riwayat',[ParityController::class,'paymentHistory'])->name('history');
+        Route::get('/template-dhkp.csv',[ParityController::class,'dhkpTemplateCsv'])->name('tax.template.csv');
+        Route::get('/template-dhkp.xlsx',[ParityController::class,'dhkpTemplateXlsx'])->name('tax.template.xlsx');
+        Route::get('/laporan-gis',[GisParityController::class,'report'])->name('gis.report');
+        Route::get('/laporan-gis/excel',[GisParityController::class,'reportExcel']);
+        Route::get('/laporan-gis/pdf',[GisParityController::class,'reportPdf']);
+        Route::get('/peta/export-gpx',[GisParityController::class,'exportGpx']);
+        Route::get('/peta/export-geojson',[GisParityController::class,'exportGeojson']);
         Route::get('/data-pajak',[TaxDataController::class,'index'])->name('tax.index');
         Route::get('/data-pajak/{tax}',[TaxDataController::class,'show'])->name('tax.show');
         Route::get('/data-pajak-export',[TaxDataController::class,'export'])->name('tax.export');
@@ -89,6 +99,12 @@ Route::middleware('auth')->group(function(){
             Route::get('/backup',[BackupController::class,'index'])->name('backup');
             Route::get('/backup/unduh',[BackupController::class,'download'])->name('backup.download');
             Route::post('/backup/restore',[BackupController::class,'restore'])->name('backup.restore');
+            Route::get('/pengajuan-masuk/{submission}/docx',[SubmissionDocController::class,'download'])->name('submission.docx');
+            Route::post('/peta/digitasi',[GisParityController::class,'digitize'])->name('gis.digitize');
+            Route::get('/peta/backup',[GisParityController::class,'mapBackup']);
+            Route::post('/peta/clear',[GisParityController::class,'mapClear']);
+            Route::post('/data-pajak-hapus-tahun',[ParityController::class,'bulkDeleteTaxByYear']);
+            Route::post('/arsip-clear',[ParityController::class,'archiveClear']);
         });
     });
 });

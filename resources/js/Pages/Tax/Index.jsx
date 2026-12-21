@@ -17,7 +17,7 @@ export default function Index({rows,filters,tahun,dusunList,penarikList}){
    <select aria-label="Filter status" className="input xl:w-48" value={status} onChange={e=>setStatus(e.target.value)}><option value="">Semua status</option><option value="BELUM_LUNAS">Belum Lunas</option><option value="LUNAS">Lunas</option><option value="TIDAK_TERBIT">Tidak Terbit</option><option value="SUSPEND">Sengketa</option></select>
    <select aria-label="Filter dusun" className="input xl:w-48" value={dusun} onChange={e=>setDusun(e.target.value)}><option value="">Semua dusun</option>{dusunList.map(d=><option key={d}>{d}</option>)}</select>
    <button className="btn" onClick={apply}>Filter</button>
-   <a className="btn btn-light" href="/data-pajak-export">Export CSV</a>
+   <a className="btn btn-light" href="/data-pajak-export">Export CSV</a><a className="btn btn-light" href="/template-dhkp.xlsx">Template DHKP</a>
    {role==='ADMIN'&&<button className="btn btn-green" onClick={()=>open(null)}>+ Tambah</button>}
   </div>
   {role==='ADMIN'&&<form onSubmit={e=>{e.preventDefault();importForm.post('/data-pajak-import')}} className="card p-4 mb-4 flex flex-col sm:flex-row gap-3 items-center">

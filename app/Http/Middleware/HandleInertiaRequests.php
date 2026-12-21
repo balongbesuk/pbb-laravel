@@ -12,7 +12,7 @@ class HandleInertiaRequests extends Middleware {
    'auth'=>['user'=>$u?$u->only(['id','name','username','role','dusun','rt','rw','phone_number'])
      +['has_avatar'=>(bool)$u->avatar_path,'has_signature'=>(bool)$u->signature_path]:null],
    'notificationsUnread'=>fn()=>AppNotification::unreadCount($request->user()?->id),
-   'village'=>fn()=>VillageConfig::current()->only(['nama_desa','kecamatan','kabupaten','tahun_pajak','jatuh_tempo','show_nominal_pajak','show_receipt_public','enable_public_gis','admin_fee']),
+   'village'=>fn()=>VillageConfig::current()->only(['nama_desa','kecamatan','kabupaten','tahun_pajak','jatuh_tempo','show_nominal_pajak','show_receipt_public','enable_public_gis','admin_fee','epay_url','map_center_lat','map_center_lng']),
    'flash'=>['success'=>fn()=>$request->session()->get('success'),'error'=>fn()=>$request->session()->get('error')],
   ];
  }

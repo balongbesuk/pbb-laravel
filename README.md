@@ -171,6 +171,15 @@ php artisan test
 - Impor DHKP `.xlsx` (pembaca ZipArchive+SimpleXML tanpa dependensi baru)
   dan CSV; `.xls` ditolak jelas; impor tidak menurunkan LUNAS.
 
+- Paritas Next.js lanjutan: template DHKP, halaman Riwayat, tren dashboard
+  12 bulan + realisasi RT/RW, pembayaran terakhir & belum bayar per wilayah
+  di portal (tersensor), tombol EPAY, logo desa + pusat peta + saklar
+  arsip/push/mobile di Pengaturan, dokumen pengajuan DOCX, laporan GIS
+  (dusun/RT/RW/blok + Excel/PDF), export GPX/GeoJSON, satelit + heatmap +
+  digitasi poligon baru, backup/kosongkan peta, hapus massal data per tahun
+  & arsip (konfirmasi ketik + audit), API mobile notifikasi + register push
+  Expo + unmask PIN. Migrasi `000008`/`000009` perlu dijalankan saat update.
+
 ## Belum dibuat
 
 API mobile belum diuji dengan APK asli di HP (skrip + checklist uji sudah

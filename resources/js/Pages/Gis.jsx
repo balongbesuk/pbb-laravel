@@ -1,5 +1,5 @@
 import Layout from '../Layout'
-import { Head, useForm, usePage, router } from '@inertiajs/react'
+import { Head, Link, useForm, usePage, router } from '@inertiajs/react'
 import { useEffect, useRef, useState } from 'react'
 import 'leaflet/dist/leaflet.css'
 import { addBaseTileLayer } from '../baseTileLayer'
@@ -7,14 +7,33 @@ import { useMapLayers, MapLayerPanel, applyLayers } from '../MapLayerControl'
 
 const COLORS = { LUNAS: '#059669', BELUM_LUNAS: '#d97706', TIDAK_TERBIT: '#71717a', SUSPEND: '#e11d48' }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+// Bobot heatmap tunggakan sederhana: belum lunas paling "panas".
+const HEAT = { BELUM_LUNAS: ['#dc2626', 26, 0.45], SUSPEND: ['#e11d48', 22, 0.4], TIDAK_TERBIT: ['#a1a1aa', 14, 0.3], LUNAS: ['#059669', 12, 0.25] }
+const centroid = feature => {
+  const ring = feature.geometry?.type === 'Polygon' ? feature.geometry.coordinates[0]
+    : feature.geometry?.type === 'MultiPolygon' ? feature.geometry.coordinates[0]?.[0] : null
+  if (!ring?.length) return null
+  const pts = ring.slice(0, -1).length ? ring.slice(0, -1) : ring
+  return [pts.reduce((s, p) => s + p[1], 0) / pts.length, pts.reduce((s, p) => s + p[0], 0) / pts.length]
+}
 
 export default function Gis() {
   const { auth } = usePage().props
+  const isAdmin = auth.user.role === 'ADMIN'
   const [info, setInfo] = useState('Memuat peta…')
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState(null) // {index, nop, name}
+  const [basemap, setBasemap] = useState('peta') // 'peta' | 'satelit'
+  const [heatmap, setHeatmap] = useState(false)
+  const [digitizing, setDigitizing] = useState(false)
+  const [digitizeCount, setDigitizeCount] = useState(0)
+  const [digitizeForm, setDigitizeForm] = useState({ nama: '', nop: '' })
+  const [savingDigitize, setSavingDigitize] = useState(false)
   const mapRef = useRef(null), layerRef = useRef(null), leafletRef = useRef(null)
+  const mapObjRef = useRef(null), baseRef = useRef(null), satRef = useRef(null), heatRef = useRef(null)
   const editRef = useRef(null) // {markers:[], layer}
+  const digitizeRef = useRef(null) // {points:[[lng,lat]], markers:[], preview}
+  const digitizingRef = useRef(false)
   const f = useForm({ file: null })
   const [features, setFeatures] = useState([])
   const layers = useMapLayers(features)
@@ -27,7 +46,9 @@ export default function Gis() {
         if (cancelled) return
         const L = mod.default; leafletRef.current = L
         map = L.map(mapRef.current).setView([-7.55, 112.23], 14)
-        addBaseTileLayer(L, map)
+        mapObjRef.current = map
+        baseRef.current = addBaseTileLayer(L, map)
+        map.on('click', e => { if (digitizingRef.current) addDigitizePoint(e.latlng) })
         geo.features?.forEach((ft, i) => { ft.properties = { ...(ft.properties || {}), _index: i } })
         const layer = L.geoJSON(geo, {
           style: feature => {
@@ -53,14 +74,47 @@ export default function Gis() {
         setInfo(n ? `${n} bidang terpetakan (data privat, hanya petugas).` : 'Belum ada poligon. Admin dapat mengunggah GeoJSON.')
       })
       .catch(() => setInfo('Peta belum tersedia atau akses ditolak.'))
-    return () => { cancelled = true; map?.remove() }
+    return () => { cancelled = true; map?.remove(); mapObjRef.current = null }
   }, [])
 
+  // Toggle peta dasar: OSM <-> citra satelit Esri World Imagery.
+  const toggleBasemap = next => {
+    const L = leafletRef.current, map = mapObjRef.current
+    if (!L || !map || next === basemap) return
+    if (next === 'satelit') {
+      if (!satRef.current) satRef.current = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        { maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin',
+          attribution: 'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics' })
+      baseRef.current?.remove(); satRef.current.addTo(map); satRef.current.bringToBack()
+    } else {
+      satRef.current?.remove()
+      if (baseRef.current) { baseRef.current.addTo(map); baseRef.current.bringToBack() }
+      else baseRef.current = addBaseTileLayer(L, map)
+    }
+    setBasemap(next)
+  }
+
+  // Heatmap sederhana: lingkaran lunak di centroid tiap bidang, warna/ukuran
+  // menurut status bayar. Layer terpisah, tidak mengubah layer bidang.
+  useEffect(() => {
+    const L = leafletRef.current, map = mapObjRef.current
+    heatRef.current?.remove(); heatRef.current = null
+    if (!heatmap || !L || !map || !features.length) return
+    const group = L.layerGroup()
+    for (const ft of features) {
+      const c = centroid(ft); if (!c) continue
+      const [color, radius, opacity] = HEAT[ft.properties?.payment_status] || ['#2563eb', 14, 0.3]
+      L.circleMarker(c, { radius, color, weight: 0, fillColor: color, fillOpacity: opacity, interactive: false }).addTo(group)
+    }
+    group.addTo(map); heatRef.current = group
+    return () => { group.remove(); if (heatRef.current === group) heatRef.current = null }
+  }, [heatmap, features])
 
   // Edit titik cincin luar Polygon: penanda bisa digeser, simpan ke server (ADMIN).
   const startEdit = lyr => {
     const L = leafletRef.current; if (!L) return
-    cancelEdit()
+    cancelEdit(); cancelDigitize()
     const feature = lyr.feature
     const ring = feature.geometry.coordinates[0].slice(0, -1) // tanpa titik penutup
     const markers = ring.map(([lng, lat]) => L.marker([lat, lng], {
@@ -89,6 +143,62 @@ export default function Gis() {
     }, { onSuccess: () => { cancelEdit(); setInfo('Poligon tersimpan.') } })
   }
 
+  // Digitasi poligon baru (ADMIN): klik peta menambah titik, simpan ke
+  // POST /peta/digitasi { nama, name, nama_wp, nop, geometry, coordinates }.
+  const redrawDigitize = () => {
+    const L = leafletRef.current, map = mapObjRef.current, d = digitizeRef.current
+    if (!L || !map || !d) return
+    d.preview?.remove()
+    const latlngs = d.points.map(([lng, lat]) => [lat, lng])
+    d.preview = (latlngs.length >= 3
+      ? L.polygon(latlngs, { color: '#2563eb', weight: 2, dashArray: '6 4', fillColor: '#2563eb', fillOpacity: 0.2 })
+      : L.polyline(latlngs, { color: '#2563eb', weight: 2, dashArray: '6 4' })).addTo(map)
+    setDigitizeCount(d.points.length)
+  }
+  const addDigitizePoint = latlng => {
+    const L = leafletRef.current, map = mapObjRef.current
+    if (!L || !map || !digitizeRef.current) return
+    digitizeRef.current.points.push([latlng.lng, latlng.lat])
+    digitizeRef.current.markers.push(L.marker(latlng, {
+      icon: L.divIcon({ className: '', html: '<div style="width:14px;height:14px;border-radius:50%;background:#2563eb;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>', iconSize: [14, 14], iconAnchor: [7, 7] }),
+    }).addTo(map))
+    redrawDigitize()
+  }
+  const startDigitize = () => {
+    if (!mapObjRef.current) { setInfo('Peta belum siap untuk digitasi.'); return }
+    cancelEdit(); cancelDigitize()
+    digitizeRef.current = { points: [], markers: [], preview: null }
+    digitizingRef.current = true; setDigitizing(true); setDigitizeCount(0)
+    mapObjRef.current.closePopup()
+    setInfo('Mode digitasi: klik peta untuk menambah titik poligon baru (minimal 3 titik).')
+  }
+  const cancelDigitize = () => {
+    digitizeRef.current?.markers.forEach(m => m.remove())
+    digitizeRef.current?.preview?.remove()
+    digitizeRef.current = null; digitizingRef.current = false
+    setDigitizing(false); setDigitizeCount(0)
+  }
+  const undoDigitizePoint = () => {
+    const d = digitizeRef.current; if (!d?.points.length) return
+    d.points.pop(); d.markers.pop()?.remove(); redrawDigitize()
+  }
+  const saveDigitize = () => {
+    const pts = digitizeRef.current?.points || []
+    if (pts.length < 3) { setInfo('Poligon baru minimal 3 titik.'); return }
+    const ring = [...pts, pts[0]]
+    const nama = digitizeForm.nama.trim()
+    setSavingDigitize(true)
+    router.post('/peta/digitasi', {
+      nama, name: nama, nama_wp: nama, nop: digitizeForm.nop.trim(),
+      geometry: { type: 'Polygon', coordinates: [ring] }, coordinates: [ring],
+    }, {
+      preserveScroll: true,
+      onSuccess: () => { cancelDigitize(); setDigitizeForm({ nama: '', nop: '' }); router.get('/peta', {}, { preserveState: false }) },
+      onError: errors => setInfo('Digitasi gagal disimpan: ' + (Object.values(errors)[0] || 'periksa isian.')),
+      onFinish: () => setSavingDigitize(false),
+    })
+  }
+
   const search = e => {
     e.preventDefault()
     const q = query.trim().toLowerCase(); if (!q || !layerRef.current) return
@@ -102,6 +212,9 @@ export default function Gis() {
     else setInfo(`Tidak ketemu: ${query}`)
   }
 
+  const chip = on => `min-h-11 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${on
+    ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-300'}`
+
   return <Layout title="Peta GIS (Privat)"><Head title="GIS" />
     <div className="card p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-3 mb-3">
@@ -111,10 +224,22 @@ export default function Gis() {
           <button className="btn">Cari</button>
         </form>
       </div>
+      <div className="flex flex-wrap items-center gap-2 mb-3" aria-label="Tampilan peta">
+        <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Dasar:</span>
+        <button className={chip(basemap === 'peta')} aria-pressed={basemap === 'peta'} onClick={() => toggleBasemap('peta')}>Peta</button>
+        <button className={chip(basemap === 'satelit')} aria-pressed={basemap === 'satelit'} onClick={() => toggleBasemap('satelit')}>Satelit</button>
+        <button className={chip(heatmap)} aria-pressed={heatmap} onClick={() => setHeatmap(v => !v)}>Heatmap tunggakan</button>
+        <span className="flex flex-wrap gap-2 ml-auto">
+          <a className="btn btn-light !min-h-11" href="/peta/export-gpx">Export GPX</a>
+          <Link className="btn btn-light !min-h-11" href="/laporan-gis">Laporan GIS</Link>
+          {isAdmin && !digitizing && <button className="btn btn-green !min-h-11" onClick={startDigitize}>+ Digitasi Poligon</button>}
+        </span>
+      </div>
       <div className="flex flex-wrap gap-4 text-sm mb-3">
         {Object.entries(COLORS).map(([k, c]) => <span key={k} className="flex items-center gap-1.5">
           <span className="inline-block w-3.5 h-3.5 rounded" style={{ background: c }} />{k.replace('_', ' ')}</span>)}
         <span className="flex items-center gap-1.5"><span className="inline-block w-3.5 h-3.5 rounded bg-blue-600" />Tanpa data</span>
+        {heatmap && <span className="text-slate-500">Heatmap: lingkaran merah besar = belum lunas, hijau kecil = lunas.</span>}
       </div>
       <MapLayerPanel layers={layers} />
       {editing && <div className="flex flex-wrap items-center gap-3 mb-3 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3">
@@ -122,9 +247,23 @@ export default function Gis() {
         <button className="btn btn-green" onClick={saveEdit}>Simpan Poligon</button>
         <button className="btn" onClick={() => { cancelEdit(); setInfo('Edit dibatalkan; muat ulang halaman untuk bentuk semula.') }}>Batal</button>
       </div>}
+      {digitizing && <div className="flex flex-wrap items-end gap-3 mb-3 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3">
+        <span className="font-semibold w-full sm:w-auto sm:mr-auto">Digitasi poligon baru — {digitizeCount} titik
+          <span className="block text-xs font-normal text-slate-600">Klik peta untuk menambah titik. Isi nama/NOP bila sudah diketahui.</span></span>
+        <label className="text-sm font-semibold">Nama WP
+          <input aria-label="Nama WP poligon baru" className="input mt-1 !w-48" value={digitizeForm.nama}
+            onChange={e => setDigitizeForm({ ...digitizeForm, nama: e.target.value })} placeholder="Nama pemilik" /></label>
+        <label className="text-sm font-semibold">NOP
+          <input aria-label="NOP poligon baru" className="input mt-1 !w-48" value={digitizeForm.nop}
+            onChange={e => setDigitizeForm({ ...digitizeForm, nop: e.target.value })} placeholder="NOP (opsional)" /></label>
+        <button className="btn btn-light" onClick={undoDigitizePoint} disabled={!digitizeCount}>Hapus Titik Terakhir</button>
+        <button className="btn btn-green" onClick={saveDigitize} disabled={digitizeCount < 3 || savingDigitize}>
+          {savingDigitize ? 'Menyimpan…' : 'Simpan Poligon Baru'}</button>
+        <button className="btn" onClick={() => { cancelDigitize(); setInfo('Digitasi dibatalkan.') }}>Batal</button>
+      </div>}
       <div ref={mapRef} className="w-full rounded-xl border border-slate-200 z-0" style={{ height: '65vh', minHeight: 380 }} />
-      <p className="text-sm text-slate-600 mt-3">Poligon hanya disajikan ke petugas login, tidak publik. Peta dasar dari OpenStreetMap.</p>
-      {auth.user.role === 'ADMIN' && <form onSubmit={e => { e.preventDefault(); f.post('/peta/upload') }} className="flex gap-3 flex-wrap mt-3">
+      <p className="text-sm text-slate-600 mt-3">Poligon hanya disajikan ke petugas login, tidak publik. Peta dasar dari OpenStreetMap, citra satelit dari Esri World Imagery.</p>
+      {isAdmin && <form onSubmit={e => { e.preventDefault(); f.post('/peta/upload') }} className="flex gap-3 flex-wrap mt-3">
         <input type="file" accept=".json,.geojson" onChange={e => f.setData('file', e.target.files[0])} />
         <button className="btn btn-green" disabled={!f.data.file}>Unggah GeoJSON</button></form>}
     </div></Layout>

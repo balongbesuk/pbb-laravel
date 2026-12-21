@@ -7,7 +7,7 @@ export default function Layout({children,title}) {
   const {auth,village,flash,notificationsUnread}=usePage().props; const u=auth.user
   const [open,setOpen]=useState(false)
   const groups=[
-    ['Utama',[['/dashboard','Dashboard',LayoutDashboard],['/data-pajak','Data Pajak',Database],['/peta','Peta GIS',Map],['/arsip','Arsip E-SPPT',FolderArchive]]],
+    ['Utama',[['/dashboard','Dashboard',LayoutDashboard],['/data-pajak','Data Pajak',Database],['/peta','Peta GIS',Map],['/arsip','Arsip E-SPPT',FolderArchive],['/riwayat','Riwayat',BarChart3],['/laporan-gis','Laporan GIS',Map]]],
     ['Layanan',[['/transfer','Transfer',ArrowLeftRight],...(u?.role!=='PENGGUNA'?[['/laporan','Laporan',BarChart3]]:[]),['/notifikasi','Notifikasi',Bell],['/profil','Profil',UserRound]]],
     ...(u?.role==='ADMIN'?[['Admin',[['/penugasan-wilayah','Penugasan',MapPinned],['/pengajuan-masuk','Pengajuan',FileText],['/log-aktivitas','Log Aktivitas',ScrollText],['/pengguna','Pengguna',Users],['/backup','Backup',Archive],['/pengaturan','Pengaturan',Settings]]]]:[])]
   const active=groups.flatMap(([,m])=>m).find(([href])=>location.pathname.startsWith(href))
