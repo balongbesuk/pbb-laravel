@@ -1,15 +1,9 @@
 <?php
 namespace App\Services;
-/**
- * Parse arsip dari lapisan teks asli PDF, pola yang sama dengan KkPdfParser
- * OpenSIDOCR: teks digital di dalam file diekstrak langsung (operator
- * Tj/TJ/'/" pada stream FlateDecode maupun polos), murni PHP — tanpa OCR,
- * tanpa mesin/model, tanpa API luar, tidak menebak huruf dari piksel.
- * Foto dan PDF hasil pindai tidak punya lapisan teks: status
- * NO_TEXT_LAYER, admin diminta mengunggah PDF asli atau mengisi manual.
- * Hasil deteksi hanya draf pratinjau koreksi, tidak pernah diterapkan
- * otomatis ke arsip/data pajak.
- */
+/** Parse arsip dari lapisan teks asli PDF (operator Tj/TJ, pola KkPdfParser
+ *  OpenSIDOCR), murni PHP tanpa OCR: tidak menebak huruf dari piksel.
+ *  Foto/pindaian tanpa lapisan teks berstatus NO_TEXT_LAYER. Hasil deteksi
+ *  hanya draf pratinjau, tidak pernah diterapkan otomatis ke data pajak. */
 class ArchivePdfParser {
  private const MAX_BYTES=20*1024*1024;
  private const MAX_STREAMS=200;
@@ -17,7 +11,7 @@ class ArchivePdfParser {
  /** @return array{status:string,text:?string,nop:?string,tahun:?int,nama:?string,alamat:?string,nominal:?int,reason:?string} */
  public static function parse(string $path, ?string $mime=null): array {
   $noText=['status'=>'NO_TEXT_LAYER','text'=>null,'nop'=>null,'tahun'=>null,'nama'=>null,'alamat'=>null,'nominal'=>null,
-   'reason'=>'Tidak ada lapisan teks (foto/hasil pindai) — unggah PDF asli atau isi NOP/tahun manual di pratinjau. Tidak ditebak.'];
+   'reason'=>'Tidak ada lapisan teks (foto/hasil pindai), unggah PDF asli atau isi NOP/tahun manual di pratinjau. Tidak ditebak.'];
   if (!is_file($path) || filesize($path)>self::MAX_BYTES) return $noText;
   $raw=file_get_contents($path);
   if ($raw===false || !str_starts_with($raw,'%PDF')) return $noText;
@@ -103,7 +97,7 @@ class ArchivePdfParser {
   if (preg_match('/(?:tahun(?:\s+pajak)?|thn)\D{0,20}(20\d{2})/i',$text,$m)) return (int)$m[1];
   return null;
  }
- // --- Field SPPT utuh: draf pratinjau, tidak pernah diterapkan otomatis ---
+ // Field SPPT utuh: draf pratinjau, tidak pernah diterapkan otomatis
  private static function clean(?string $v): ?string {
   $v=trim(preg_replace('/\s+/',' ',(string)$v)," \t:.-");
   return $v!=='' && mb_strlen($v)<=150 ? $v : null;

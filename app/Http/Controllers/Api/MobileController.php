@@ -31,12 +31,13 @@ class MobileController extends Controller {
 
  public function connect() {
   $c=VillageConfig::current();
-  return response()->json(['success'=>true,'data'=>['namaDesa'=>$c->nama_desa,'tahunPajak'=>$c->tahun_pajak]]);
+  return response()->json(['success'=>true,'data'=>['namaDesa'=>$c->nama_desa,'tahunPajak'=>$c->tahun_pajak,
+   'enablePbbMobile'=>$c->featureEnabled('enable_pbb_mobile'),'enablePush'=>$c->featureEnabled('enable_push')]]);
  }
  public function health() { return response()->json(['success'=>true,'status'=>'ok']); }
  public function login(Request $r) {
   $c=VillageConfig::current();
-  if ($c->enable_pbb_mobile===false) return response()->json(['success'=>false,'error'=>'Login PBB Mobile sedang dinonaktifkan oleh admin desa.'],403);
+  if (!$c->featureEnabled('enable_pbb_mobile')) return response()->json(['success'=>false,'error'=>'Login PBB Mobile sedang dinonaktifkan oleh admin desa.'],403);
   $d=$r->validate(['username'=>'required|string','password'=>'required|string']);
   $u=User::where('username',trim($d['username']))->first();
   if (!$u || !Hash::check($d['password'],$u->password)) return response()->json(['success'=>false,'error'=>'Kredensial tidak valid'],401);

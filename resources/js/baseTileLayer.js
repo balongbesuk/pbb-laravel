@@ -17,5 +17,5 @@ export function addSatelliteTileLayer(L, map) {
   return L.tileLayer(
     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     { maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin',
-      attribution: 'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics' }).addTo(map)
+      attribution: 'Tiles &copy; Esri, Source: Esri, Maxar, Earthstar Geographics' }).addTo(map)
 }

@@ -5,18 +5,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use ZipArchive;
 
-/**
- * Impor Backup Utuh PBB Next.js (format v1/v2) ke skema Laravel.
- *
- * ZIP Next berisi manifest.json (format "pbb-full-backup", sha256 tiap
- * file), dev.db (SQLite Prisma: tabel User/TaxData/VillageConfig/
- * PaymentLedger, kolom camelCase, id User cuid), dan folder uploads/,
- * arsip-pbb/, maps/, storage-maps/. Data inti dipetakan ke tabel Laravel;
- * folder file disimpan utuh di storage/app/pbb-next/ untuk modul GIS/
- * arsip berikutnya. Restore mengganti data sekarang (backup keselamatan
- * dibuat dulu) dan pengguna harus login ulang dengan akun dari backup —
- * hash bcrypt Next ($2a/$2b) kompatibel dan dinormalkan ke $2y.
- */
+/** Impor Backup Utuh PBB Next.js (v1/v2): manifest sha256, dev.db Prisma
+ *  (camelCase, id cuid), folder uploads/arsip-pbb/maps/storage-maps yang
+ *  disimpan utuh di storage/app/pbb-next/. Restore mengganti data sekarang
+ *  (backup keselamatan dulu); pengguna login ulang dengan akun dari backup,
+ *  hash bcrypt Next ($2a/$2b) dinormalkan ke $2y. */
 class NextBackupImporter
 {
     private const SECTIONS = ['uploads', 'arsip-pbb', 'maps', 'storage-maps'];

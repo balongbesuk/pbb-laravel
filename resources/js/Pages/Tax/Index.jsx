@@ -32,7 +32,7 @@ export default function Index({rows,filters,tahun,dusunList,penarikList}){
     <td>{role!=='PENGGUNA'&&<input type="checkbox" checked={selected.includes(t.id)} onChange={e=>setSelected(e.target.checked?[...selected,t.id]:selected.filter(x=>x!==t.id))}/>}</td>
     <td><Link href={'/data-pajak/'+t.id} className="font-black text-blue-800">{t.nama_wp}</Link><div className="text-xs text-slate-500">{t.nop}<br/>{t.alamat_objek}</div></td>
     <td>{t.dusun}<div className="text-xs text-slate-500">RT {t.rt} RW {t.rw}</div></td>
-    <td className="font-bold">{rp(t.ketetapan)}</td><td className="font-bold text-rose-600">{rp(t.sisa_tagihan)}</td>
+    <td className="font-bold">{rp(t.ketetapan)}</td><td className="font-bold text-rose-700">{rp(t.sisa_tagihan)}</td>
     <td>{statusBadge(t.payment_status)}{t.tanggal_bayar&&<div className="text-xs mt-1">{t.tanggal_bayar}</div>}</td>
     <td>{t.penarik?.name||'-'}</td>
     <td><div className="flex flex-nowrap gap-1">
@@ -44,7 +44,7 @@ export default function Index({rows,filters,tahun,dusunList,penarikList}){
     </div></td></tr>)}
     {!rows.data.length&&<tr><td colSpan="8" className="text-center py-10 text-slate-500">Data tidak ditemukan.</td></tr>}</tbody></table></div>
   <div className="flex gap-2 mt-4 flex-wrap">{rows.links.map((l,i)=><Link key={i} href={l.url||'#'} className={`btn ${l.active?'btn-green':'btn-light'}`} dangerouslySetInnerHTML={{__html:l.label}}/>)}</div>
-  {editing&&<div role="dialog" aria-modal="true" aria-label="Form data pajak" className="fixed inset-0 bg-black/60 z-50 overflow-y-auto p-4" onClick={e=>e.target===e.currentTarget&&setEditing(null)}><form onSubmit={save} className="bg-white rounded-3xl max-w-2xl mx-auto p-6 space-y-3">
+  {editing&&<div role="dialog" aria-modal="true" aria-label="Form data pajak" className="fixed inset-0 bg-black/60 z-50 overflow-y-auto p-4" onClick={e=>e.target===e.currentTarget&&setEditing(null)}><form onSubmit={save} className="bg-white rounded-2xl shadow-md max-w-2xl mx-auto p-6 space-y-3">
    <h2 className="text-xl font-black">{editing.id?'Edit':'Tambah'} Data Pajak</h2>
    <div className="grid sm:grid-cols-2 gap-3">
    {[['nop','NOP'],['nama_wp','Nama WP'],['alamat_objek','Alamat Objek'],['tahun','Tahun'],['dusun','Dusun'],['rt','RT'],['rw','RW'],['luas_tanah','Luas Tanah m²'],['luas_bangunan','Luas Bangunan m²'],['ketetapan','Ketetapan'],['denda','Denda']].map(([k,l])=>

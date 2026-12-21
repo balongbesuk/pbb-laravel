@@ -6,8 +6,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\{Hash,Storage};
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
-/** Gap paritas: penugasan wilayah, notifikasi in-app, profil+tanda tangan,
- *  unduh E-SPPT warga PIN, backup terjadwal, paket install/update aaPanel. */
+/** Penugasan wilayah, notifikasi in-app, profil, E-SPPT PIN, backup terjadwal. */
 class GapParitasTest extends TestCase {
  use DatabaseMigrations;
  private User $admin,$petugas,$petugas2,$pengguna;
@@ -27,7 +26,7 @@ class GapParitasTest extends TestCase {
    'tahun'=>2026,'dusun'=>'Krajan','rt'=>'001','rw'=>'001','payment_status'=>'BELUM_LUNAS']);
  }
 
- // 1) Penugasan wilayah bulk/by-filter + pilihan ID
+ // Penugasan wilayah bulk/by-filter + pilihan ID
  public function test_assignment_preview_filter_ids_audit_notification(): void {
   $a=$this->tax(); $b=$this->tax(['rt'=>'002']); $c=$this->tax(['dusun'=>'Sumberjo']);
   $d=$this->tax(['payment_status'=>'LUNAS']);
@@ -60,7 +59,7 @@ class GapParitasTest extends TestCase {
    ['ids'=>[$a->id],'penarik_id'=>$this->petugas2->id])->assertForbidden();
  }
 
- // 2) Notifikasi in-app: daftar, tandai dibaca/semua, badge, pemicu transfer+pengajuan
+ // Notifikasi in-app: daftar, tandai dibaca/semua, badge, pemicu transfer+pengajuan
  public function test_notifications_list_read_badge_and_triggers(): void {
   $tax=$this->tax(['penarik_id'=>$this->petugas->id]);
   $this->actingAs($this->petugas)->post('/transfer',
@@ -91,7 +90,7 @@ class GapParitasTest extends TestCase {
   $this->assertSame(0,AppNotification::unreadCount($this->admin->id));
  }
 
- // 3) Profil + avatar/tanda tangan privat + tampil di kwitansi
+ // Profil + avatar/tanda tangan privat + tampil di kwitansi
  public function test_profile_password_avatar_signature(): void {
   Storage::fake('local');
   $this->actingAs($this->petugas)->put('/profil',
@@ -138,7 +137,7 @@ class GapParitasTest extends TestCase {
   $this->assertNull($this->petugas->fresh()->signature_path);
  }
 
- // 4) Unduh E-SPPT warga dengan PIN
+ // Unduh E-SPPT warga dengan PIN
  public function test_esppt_download_requires_pin_and_confirmed_archive(): void {
   Storage::fake('local');
   $tax=$this->tax();
@@ -168,7 +167,7 @@ class GapParitasTest extends TestCase {
   $this->withSession(['pin_verified'=>[$drafSaja->id=>true]])->get('/esppt/'.$drafSaja->id.'/unduh')->assertNotFound();
  }
 
- // 5) Backup terjadwal: command + retensi + scheduler
+ // Backup terjadwal: command + retensi + scheduler
  public function test_backup_command_retention_and_schedule(): void {
   Storage::fake('local');
   Storage::disk('local')->put('arsip/contoh.pdf','%PDF-CONTOH');
@@ -189,7 +188,7 @@ class GapParitasTest extends TestCase {
   array_map('unlink',glob($dir.'/*')); rmdir($dir);
  }
 
- // 6) Paket install/update aaPanel: skrip sah + dry-run + dokumentasi tertaut
+ // Paket install/update aaPanel: skrip sah + dry-run + dokumentasi tertaut
  public function test_release_package_scripts_and_docs(): void {
   foreach (['paket-rilis.sh','update-aapanel.sh'] as $s) {
    $path=base_path('scripts/'.$s);

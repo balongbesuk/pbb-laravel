@@ -54,12 +54,12 @@ export default function Notifications({ items, unreadCount, configured, publicKe
     <div className="card p-5 mb-5">
       <div className="flex flex-wrap items-center gap-3 mb-3">
         <h2 className="font-black">Kotak Masuk</h2>
-        {unreadCount>0&&<span className="badge bg-rose-500">{unreadCount} belum dibaca</span>}
+        {unreadCount>0&&<span className="badge bg-rose-100 text-rose-800">{unreadCount} belum dibaca</span>}
         {unreadCount>0&&<button className="btn btn-light ml-auto"
           onClick={()=>router.post('/notifikasi/baca-semua',{},{preserveScroll:true})}>Tandai Semua Dibaca</button>}
       </div>
       <div className="divide-y divide-slate-100">
-        {items.data.map(n=><div key={n.id} className={`py-3 flex gap-3 ${n.read_at?'opacity-60':''}`}>
+        {items.data.map(n=><div key={n.id} className={`py-3 flex gap-3 ${n.read_at?'text-slate-600':''}`}>
           <div className="flex-1">
             <button className="font-bold text-left hover:underline"
               onClick={()=>router.post(`/notifikasi/${n.id}/baca`,{buka:1})}>{n.title}</button>

@@ -7,7 +7,7 @@ export default function Show({tax,ledger}){
  <Link href="/data-pajak" className="text-emerald-700 font-bold">← Data Pajak</Link>
  <div className="grid lg:grid-cols-3 gap-6 mt-4">
   <section className="card p-6 space-y-3 lg:col-span-1">
-   <div className="flex justify-between"><span className="text-xs font-black tracking-widest text-slate-500">{tax.nop}</span>{statusBadge(tax.payment_status)}</div>
+   <div className="flex justify-between gap-2"><span className="text-xs font-bold tracking-wide text-slate-600">{tax.nop}</span>{statusBadge(tax.payment_status)}</div>
    {[['Alamat',tax.alamat_objek],['Wilayah',`${tax.dusun||'-'} RT ${tax.rt||'-'} RW ${tax.rw||'-'}`],['Luas',`T ${tax.luas_tanah} m² · B ${tax.luas_bangunan} m²`],
    ['Ketetapan',rp(tax.ketetapan)],['Denda',rp(tax.denda)],['Pembayaran',rp(tax.pembayaran)],['Sisa',rp(tax.sisa_tagihan)],['Petugas',tax.penarik?.name||'-']].map(([k,v])=>
    <div key={k} className="flex justify-between gap-4 border-b border-slate-100 pb-2"><span className="text-slate-500">{k}</span><b className="text-right">{v}</b></div>)}

@@ -5,10 +5,10 @@ function UploadGambar({judul,keterangan,url,ada,src,hapusUrl,accept}){
  const {errors}=usePage().props
  return <div className="card p-5 space-y-3">
   <h2 className="font-black">{judul}</h2><p className="text-sm text-slate-600">{keterangan}</p>
-  {ada&&<img src={src} alt={judul} className="max-h-32 rounded-xl border border-slate-200 bg-white p-1"/>}
+  {ada&&<img src={src} alt={judul} width={256} height={128} className="max-h-32 w-auto rounded-xl border border-slate-300 bg-white p-1"/>}
   <form onSubmit={e=>{e.preventDefault();form.post(url,{forceFormData:true,onSuccess:()=>form.reset()})}}
    className="flex flex-wrap gap-3 items-center">
-   <input type="file" accept={accept} onChange={e=>form.setData('file',e.target.files[0])}/>
+   <label className="text-sm font-bold">Pilih file<input type="file" className="block mt-1 font-normal" accept={accept} onChange={e=>form.setData('file',e.target.files[0])}/></label>
    <button className="btn btn-green" disabled={!form.data.file||form.processing}>Unggah</button>
    {ada&&<button type="button" className="btn btn-red"
      onClick={()=>confirm(`Hapus ${judul.toLowerCase()}?`)&&router.delete(hapusUrl)}>Hapus</button>}

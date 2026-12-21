@@ -261,7 +261,7 @@ export default function Gis() {
   }
 
   const chip = on => `min-h-11 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${on
-    ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-300'}`
+    ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-slate-600 border-slate-400'}`
 
   return <Layout title="Peta GIS (Privat)"><Head title="GIS" />
     <div className="card p-4 sm:p-6">
@@ -291,7 +291,7 @@ export default function Gis() {
         <button className="btn" onClick={() => { cancelEdit(); setInfo('Edit dibatalkan; muat ulang halaman untuk bentuk semula.') }}>Batal</button>
       </div>}
       {digitizing && <div className="flex flex-wrap items-end gap-3 mb-3 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3">
-        <span className="font-semibold w-full sm:w-auto sm:mr-auto">Digitasi poligon baru — {digitizeCount} titik
+        <span className="font-semibold w-full sm:w-auto sm:mr-auto">Digitasi poligon baru: {digitizeCount} titik
           <span className="block text-xs font-normal text-slate-600">Klik peta untuk menambah titik. Isi nama/NOP bila sudah diketahui.</span></span>
         <label className="text-sm font-semibold">Nama WP
           <input aria-label="Nama WP poligon baru" className="input mt-1 !w-48" value={digitizeForm.nama}

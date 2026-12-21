@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Storage;
  *  hanya arsip CONFIRMED dengan NOP+tahun cocok. Tanpa PIN tidak bocor. */
 class EspptController extends Controller {
  public static function archiveFor(TaxData $tax): ?ArchiveFile {
+  // Saklar arsip mati: tidak ada E-SPPT yang ditawarkan maupun diunduh.
+  if (!VillageConfig::current()->featureEnabled('enable_archive')) return null;
   $digits=preg_replace('/\D/','',$tax->nop);
   return ArchiveFile::where('tahun',$tax->tahun)->where('review_status','CONFIRMED')
    ->whereRaw("replace(replace(replace(coalesce(nop,''),'.',''),'-',''),' ','') = ?",[$digits])

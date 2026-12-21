@@ -6,8 +6,7 @@ use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 use ZipArchive;
-/** Putaran akhir: composer PHP lock, tanda tangan PDF kwitansi, restore ZIP
- *  file privat utuh, favicon SVG, audit keamanan (header/SSRF). */
+/** Tanda tangan PDF kwitansi, restore ZIP file privat, header/SSRF. */
 class FinalAuditTest extends TestCase {
  use DatabaseMigrations;
  private User $admin,$petugas;

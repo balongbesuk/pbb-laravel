@@ -36,7 +36,7 @@ export default function Assignment({filters,preview,dusunList,rtList,rwList,pena
     <div className="flex flex-wrap gap-3 items-end">
      <label className="text-sm font-bold flex-1 min-w-52">Petugas penarik tujuan
       <select className="input mt-1" value={penarik} onChange={e=>setPenarik(e.target.value)}>
-       <option value="">— Lepas penugasan (tanpa penarik) —</option>
+       <option value="">Lepas penugasan (tanpa penarik)</option>
        {penarikList.map(p=><option key={p.id} value={p.id}>{p.name} ({p.role}){[p.dusun,p.rt&&'RT '+p.rt,p.rw&&'RW '+p.rw].filter(Boolean).length?' · '+[p.dusun,p.rt&&'RT '+p.rt,p.rw&&'RW '+p.rw].filter(Boolean).join(' '):''}</option>)}
       </select></label>
      <button className="btn btn-green" disabled={!preview.count} onClick={tugaskanSemua}>Tugaskan Semua ({preview.count})</button>

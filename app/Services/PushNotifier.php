@@ -1,6 +1,6 @@
 <?php
 namespace App\Services;
-use App\Models\PushSubscription;
+use App\Models\{PushSubscription,VillageConfig};
 use Illuminate\Support\Facades\Log;
 use Minishlink\WebPush\Subscription;
 use Minishlink\WebPush\WebPush;
@@ -11,6 +11,9 @@ class PushNotifier {
  }
  /** @param int[] $userIds @return array{sent:int,failed:int,configured:bool} */
  public static function sendToUsers(array $userIds, string $title, string $body, string $url='/'): array {
+  // Saklar push mati: langganan lama pun tidak dikirimi.
+  if (!VillageConfig::current()->featureEnabled('enable_push'))
+   return ['sent'=>0,'failed'=>0,'configured'=>self::configured()];
   if (!self::configured() || !$userIds) return ['sent'=>0,'failed'=>0,'configured'=>self::configured()];
   $subs=PushSubscription::whereIn('user_id',$userIds)->get();
   if ($subs->isEmpty()) return ['sent'=>0,'failed'=>0,'configured'=>true];

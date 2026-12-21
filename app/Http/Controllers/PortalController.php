@@ -64,7 +64,7 @@ class PortalController extends Controller {
    ->orderBy('nama_wp')->limit(20)->get();
   $results=$rows->map(fn($t)=>[
    'id'=>$t->id,'tahun'=>$t->tahun,'nop'=>$this->maskNop($t->nop),'nama_wp'=>$this->maskName($t->nama_wp),
-   'alamat'=>trim(($t->dusun?"Dusun {$t->dusun}":'').($t->rt?" RT {$t->rt}":'').($t->rw?" RW {$t->rw}":'')) ?: '—',
+   'alamat'=>trim(($t->dusun?"Dusun {$t->dusun}":'').($t->rt?" RT {$t->rt}":'').($t->rw?" RW {$t->rw}":'')) ?: '-',
    'luas_tanah'=>$t->luas_tanah,'luas_bangunan'=>$t->luas_bangunan,'status'=>$t->payment_status,
    'tagihan'=>$cfg->show_nominal_pajak ? $t->sisa_tagihan : null,'tanggal_bayar'=>$t->tanggal_bayar?->format('Y-m-d'),
    'updated_at'=>$t->updated_at?->format('Y-m-d H:i'),

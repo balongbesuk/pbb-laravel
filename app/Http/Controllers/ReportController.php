@@ -54,7 +54,7 @@ class ReportController extends Controller {
   foreach($body as &$row){ foreach([5,6,7,8] as $i) if(is_numeric($row[$i])) $row[$i]=$rp($row[$i]); }
   AuditLog::record('REPORT_PDF','TaxData',null,count($body).' baris',$r->user()->id);
   $pdf=SimplePdf::table('Laporan PBB Desa '.$cfg->nama_desa.' Tahun '.$r->integer('tahun',$cfg->tahun_pajak)
-   .' — '.$s['total'].' WP, '.$s['lunas'].' lunas, sisa '.$rp($s['sisa']),
+   .', '.$s['total'].' WP, '.$s['lunas'].' lunas, sisa '.$rp($s['sisa']),
    $rows[0],$body,[95,90,110,55,35,62,45,62,62,58,55,70],true);
   return response($pdf,200,['Content-Type'=>'application/pdf',
    'Content-Disposition'=>'attachment; filename="laporan-pbb-'.$r->integer('tahun',$cfg->tahun_pajak).'.pdf"']);

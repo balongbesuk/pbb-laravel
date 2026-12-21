@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class ModuleController extends Controller {
- // --- SPOP/LSPOP/MUTASI/PECAH ---
+ // SPOP/LSPOP/MUTASI/PECAH
  public function submissionForm(Request $r) {
   $type=in_array($r->query('type'),['SPOP','LSPOP','MUTASI','PECAH'],true)?$r->query('type'):'SPOP';
   return Inertia::render('Submission/Form',['village'=>VillageConfig::current(),'initialType'=>$type]);
@@ -51,7 +51,7 @@ class ModuleController extends Controller {
   AuditLog::record('SUBMISSION_PROCESS','Submission',$submission->code,$d['status'],$r->user()->id);
   return back()->with('success','Pengajuan diperbarui.');
  }
- // --- GIS privat ---
+ // GIS privat
  public function gis() { return Inertia::render('Gis'); }
  public function gisData(Request $r) {
   abort_if($r->user()->role==='PENGGUNA',403);
@@ -144,7 +144,7 @@ class ModuleController extends Controller {
   }
   return null;
  }
- // --- Arsip E-SPPT dasar ---
+ // Arsip E-SPPT
  public function archive(Request $r) {
   return Inertia::render('Archive',['rows'=>ArchiveFile::latest()
    ->paginate(25,['id','nop','tahun','nama_file','mime','size','scan_status','detected_nop','detected_tahun','detected_nama','detected_alamat','detected_nominal','nama_wp','alamat','nominal','review_status','extracted_text','ocr_text','created_at'])]);
@@ -161,7 +161,7 @@ class ModuleController extends Controller {
    'detected_nop'=>$scan['nop'],'detected_tahun'=>$scan['tahun'],'detected_nama'=>$scan['nama']??null,'detected_alamat'=>$scan['alamat']??null,'detected_nominal'=>$scan['nominal']??null,'sha256'=>hash_file('sha256',Storage::disk('local')->path($path))]);
   AuditLog::record('ARCHIVE_UPLOAD','ArchiveFile',$a->nama_file,$a->nop.' ['.$scan['status'].']',$r->user()->id);
   return back()->with('success','Arsip tersimpan.'.($scan['status']==='TEXT_EXTRACTED'
-   ?' Teks terbaca'.($scan['nop']?', NOP terdeteksi '.$scan['nop']:'').' — periksa di pratinjau lalu simpan koreksi.'
+   ?' Teks terbaca'.($scan['nop']?', NOP terdeteksi '.$scan['nop']:'').', periksa di pratinjau lalu simpan koreksi.'
    :' '.$scan['reason']));
  }
  public function archiveDownload(ArchiveFile $archive) {
@@ -241,7 +241,7 @@ class ModuleController extends Controller {
   AuditLog::record('ARCHIVE_DELETE','ArchiveFile',$archive->nama_file,null,$r->user()->id);
   return back()->with('success','Arsip dihapus.');
  }
- // --- Transfer antarpetugas ---
+ // Transfer antarpetugas
  public function transfers(Request $r) {
   $rows=TransferRequest::with(['tax:id,nop,nama_wp','sender:id,name','receiver:id,name'])
    ->when($r->user()->role!=='ADMIN',fn($q)=>$q->where(fn($x)=>$x->where('sender_id',$r->user()->id)->orWhere('receiver_id',$r->user()->id)))
@@ -274,11 +274,11 @@ class ModuleController extends Controller {
     $transfer->tax->nama_wp.' ('.$transfer->tax->nop.') '.strtolower($d['status']).' oleh '.$r->user()->name.'.','/transfer');
   return back()->with('success','Transfer '.$d['status'].'.');
  }
- // --- Log aktivitas ---
+ // Log aktivitas
  public function activityLog() {
   return Inertia::render('ActivityLog',['rows'=>AuditLog::with('actor:id,name')->latest()->paginate(50)]);
  }
- // --- Bapenda ---
+ // Bapenda
  public function bapendaCheck(Request $r, BapendaSync $svc) {
   $d=$r->validate(['nop'=>'required|string','tahun'=>'required|integer']);
   $res=$svc->sync($d['nop'],(int)$d['tahun'],$r->user()?->id);
