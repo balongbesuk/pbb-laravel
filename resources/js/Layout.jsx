@@ -1,30 +1,55 @@
+import { useState } from 'react'
 import { Link, router, usePage } from '@inertiajs/react'
-import { LayoutDashboard, Database, Users, Settings, Archive, LogOut, Landmark, Map, FileText, ArrowLeftRight, ScrollText, FolderArchive, BarChart3, Bell, UserRound, MapPinned } from 'lucide-react'
+import { LayoutDashboard, Database, Users, Settings, Archive, LogOut, Landmark, Map, FileText, ArrowLeftRight, ScrollText, FolderArchive, BarChart3, Bell, UserRound, MapPinned, Menu, X, ChevronRight } from 'lucide-react'
 export const rp = n => 'Rp' + Number(n||0).toLocaleString('id-ID')
-export const statusBadge = s => <span className={`badge ${s==='LUNAS'?'bg-emerald-500':s==='TIDAK_TERBIT'?'bg-zinc-500':s==='SUSPEND'?'bg-rose-500':'bg-amber-500'}`}>{s==='LUNAS'?'Lunas':s==='TIDAK_TERBIT'?'Tidak Terbit':s==='SUSPEND'?'Sengketa':'Blm Lunas'}</span>
+export const statusBadge = s => <span className={`badge ${s==='LUNAS'?'bg-emerald-600':s==='TIDAK_TERBIT'?'bg-zinc-500':s==='SUSPEND'?'bg-rose-600':'bg-amber-500'}`}>{s==='LUNAS'?'Lunas':s==='TIDAK_TERBIT'?'Tidak Terbit':s==='SUSPEND'?'Sengketa':'Blm Lunas'}</span>
 export default function Layout({children,title}) {
   const {auth,village,flash,notificationsUnread}=usePage().props; const u=auth.user
-  const menus=[['/dashboard','Dashboard',LayoutDashboard],['/data-pajak','Data Pajak',Database],
-    ['/peta','Peta GIS',Map],['/arsip','Arsip E-SPPT',FolderArchive],['/transfer','Transfer',ArrowLeftRight],
-    ...(u?.role!=='PENGGUNA'?[['/laporan','Laporan',BarChart3]]:[]),['/notifikasi','Notifikasi',Bell],['/profil','Profil',UserRound],
-    ...(u?.role==='ADMIN'?[['/penugasan-wilayah','Penugasan',MapPinned],['/pengajuan-masuk','Pengajuan',FileText],['/log-aktivitas','Log Aktivitas',ScrollText],['/pengguna','Pengguna',Users],['/backup','Backup',Archive],['/pengaturan','Pengaturan',Settings]]:[])]
+  const [open,setOpen]=useState(false)
+  const groups=[
+    ['Utama',[['/dashboard','Dashboard',LayoutDashboard],['/data-pajak','Data Pajak',Database],['/peta','Peta GIS',Map],['/arsip','Arsip E-SPPT',FolderArchive]]],
+    ['Layanan',[['/transfer','Transfer',ArrowLeftRight],...(u?.role!=='PENGGUNA'?[['/laporan','Laporan',BarChart3]]:[]),['/notifikasi','Notifikasi',Bell],['/profil','Profil',UserRound]]],
+    ...(u?.role==='ADMIN'?[['Admin',[['/penugasan-wilayah','Penugasan',MapPinned],['/pengajuan-masuk','Pengajuan',FileText],['/log-aktivitas','Log Aktivitas',ScrollText],['/pengguna','Pengguna',Users],['/backup','Backup',Archive],['/pengaturan','Pengaturan',Settings]]]]:[])]
+  const active=groups.flatMap(([,m])=>m).find(([href])=>location.pathname.startsWith(href))
+  const nav=<>
+    <div className="p-5 flex items-center gap-3">
+      <div className="bg-emerald-500 text-white rounded-xl p-2.5 shadow-lg shadow-emerald-500/30"><Landmark size={22}/></div>
+      <div className="min-w-0"><div className="font-black tracking-tight text-white leading-tight">PBB Manager</div>
+      <div className="text-xs text-blue-200/70 truncate">Desa {village?.nama_desa||''}{village?.kecamatan?` · ${village.kecamatan}`:''}</div></div>
+      <button className="ml-auto lg:hidden text-slate-300 p-2" aria-label="Tutup menu" onClick={()=>setOpen(false)}><X/></button></div>
+    <nav className="px-3 pb-4 flex flex-col gap-4 overflow-y-auto" aria-label="Menu utama">
+      {groups.map(([label,menus])=><div key={label}>
+        <div className="px-3 pb-1.5 text-[11px] font-black uppercase tracking-widest text-slate-400">{label}</div>
+        <div className="flex flex-col gap-1">{menus.map(([href,label2,Icon])=>
+          <Link key={href} href={href} onClick={()=>setOpen(false)} aria-current={location.pathname.startsWith(href)?'page':undefined}
+            className={`nav-link ${location.pathname.startsWith(href)?'active':''}`}><Icon size={19}/>{label2}
+            {href==='/notifikasi'&&notificationsUnread>0&&<span className="ml-auto bg-rose-500 text-white text-[11px] font-black rounded-full px-2 py-0.5">{notificationsUnread}</span>}</Link>)}</div></div>)}
+      <button onClick={()=>router.post('/logout')} className="nav-link w-full text-left"><LogOut size={19}/>Keluar</button>
+    </nav>
+    <div className="mt-auto flex items-center gap-3 px-5 py-4 text-xs text-blue-200/80 border-t border-white/10">
+      {u?.has_avatar?<img src={`/avatar/${u.id}`} alt="" className="w-9 h-9 rounded-full object-cover ring-2 ring-emerald-400/60"/>
+        :<div className="w-9 h-9 rounded-full bg-emerald-500/20 text-emerald-300 grid place-items-center font-black">{(u?.name||'?').slice(0,1).toUpperCase()}</div>}
+      <div className="min-w-0"><div className="text-white font-bold truncate">{u?.name}</div><b className="text-emerald-300">{u?.role}</b></div></div>
+  </>
   return <div className="min-h-screen lg:flex">
-    <aside className="no-print bg-[#0A192F] text-white lg:w-64 lg:min-h-screen shrink-0">
-      <div className="p-5 flex items-center gap-3"><div className="bg-emerald-500 rounded-xl p-2"><Landmark/></div>
-        <div><div className="font-black tracking-tight">PBB Manager</div><div className="text-xs text-blue-200/70">Desa {village?.nama_desa||''}</div></div></div>
-      <nav className="px-3 pb-4 flex lg:flex-col gap-1 overflow-x-auto">
-        {menus.map(([href,label,Icon])=><Link key={href} href={href} className={`flex items-center gap-3 px-3 py-3 rounded-xl whitespace-nowrap hover:bg-white/10 ${location.pathname.startsWith(href)?'bg-white/10 font-bold':''}`}><Icon size={19}/>{label}
-          {href==='/notifikasi'&&notificationsUnread>0&&<span className="ml-auto bg-rose-500 text-white text-[11px] font-black rounded-full px-2 py-0.5">{notificationsUnread}</span>}</Link>)}
-        <button onClick={()=>router.post('/logout')} className="flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-white/10 whitespace-nowrap"><LogOut size={19}/>Keluar</button>
-      </nav>
-      <div className="hidden lg:flex items-center gap-3 px-5 py-4 text-xs text-blue-200/70 border-t border-white/10">
-        {u?.has_avatar&&<img src={`/avatar/${u.id}`} alt="" className="w-9 h-9 rounded-full object-cover"/>}
-        <div>{u?.name}<br/><b>{u?.role}</b></div></div>
-    </aside>
-    <main className="flex-1 p-4 sm:p-6 max-w-[1400px] mx-auto w-full">
-      {title&&<h1 className="text-2xl font-black tracking-tight mb-5">{title}</h1>}
-      {flash?.success&&<div className="mb-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 font-semibold">{flash.success}</div>}
-      {flash?.error&&<div className="mb-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 p-4 font-semibold">{flash.error}</div>}
-      {children}
-    </main></div>
+    <aside className="sidebar no-print hidden lg:flex lg:flex-col lg:w-64 lg:h-screen lg:sticky lg:top-0 shrink-0">{nav}</aside>
+    {open&&<div className="no-print fixed inset-0 z-50 lg:hidden">
+      <div className="absolute inset-0 bg-slate-950/60" onClick={()=>setOpen(false)}/>
+      <aside className="sidebar absolute inset-y-0 left-0 w-72 max-w-[85vw] flex flex-col shadow-2xl">{nav}</aside></div>}
+    <div className="flex-1 min-w-0 flex flex-col">
+      <header className="no-print sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-slate-200">
+        <div className="flex items-center gap-3 px-4 sm:px-6 py-3 max-w-[1400px] mx-auto w-full">
+          <button className="lg:hidden p-2 -ml-2 text-slate-700" aria-label="Buka menu" onClick={()=>setOpen(true)}><Menu/></button>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1 text-xs text-slate-500 font-semibold">PBB Manager <ChevronRight size={13}/> <span className="text-emerald-700">{active?.[1]||'Panel'}</span></div>
+            {title&&<h1 className="text-lg sm:text-xl font-black tracking-tight truncate">{title}</h1>}
+          </div>
+          <Link href="/notifikasi" className="ml-auto relative p-2.5 rounded-xl hover:bg-slate-100 text-slate-600" aria-label="Notifikasi"><Bell size={20}/>
+            {notificationsUnread>0&&<span className="absolute -top-0.5 -right-0.5 bg-rose-500 text-white text-[10px] font-black rounded-full px-1.5 py-0.5">{notificationsUnread}</span>}</Link>
+        </div></header>
+      <main className="flex-1 p-4 sm:p-6 max-w-[1400px] mx-auto w-full">
+        {flash?.success&&<div role="status" className="mb-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 font-semibold">{flash.success}</div>}
+        {flash?.error&&<div role="alert" className="mb-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 p-4 font-semibold">{flash.error}</div>}
+        {children}
+      </main></div></div>
 }
