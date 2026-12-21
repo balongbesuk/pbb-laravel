@@ -120,15 +120,23 @@ export function buildRegionLayers(L, geo, stats, show, { onDetail = null, isMobi
       onEachFeature: (feature, lyr) => {
         const p = feature.properties || {}
         const html = regionPopup(p, stats, onDetail)
-        if (!isMobile) lyr.bindTooltip(html, { sticky: true })
-        lyr.bindPopup(html, { closeButton: false, minWidth: isMobile ? 220 : 250 })
-        lyr.on('popupopen', e => {
-          const btn = e.popup.getElement()?.querySelector('.detail-wp-btn')
-          if (btn && onDetail) btn.onclick = () => { lyr.closePopup(); onDetail({
+        // Tooltip tanpa tombol: tombol di tooltip tidak bisa diklik dan
+        // menutupi popup, jadi klik Detail tidak pernah sampai.
+        if (!isMobile) lyr.bindTooltip(regionPopup(p, stats, null), { sticky: true })
+        // Popup sebagai elemen DOM + listener langsung di tombol:
+        // mengandalkan event popupopen layer tidak terbukti jalan.
+        const el = document.createElement('div')
+        el.innerHTML = html
+        const btn = el.querySelector('.detail-wp-btn')
+        if (btn && onDetail) btn.addEventListener('click', ev => {
+          ev.preventDefault(); ev.stopPropagation()
+          lyr.closePopup(); onDetail({
             type: p.regionType, rt: p.rt || '', rw: p.rw || '',
             dusun: p.dusun || '', blok: p.blok || '', title: regionTitle(p),
-          }) }
+          })
         })
+        lyr.bindPopup(el, { closeButton: false, minWidth: isMobile ? 220 : 250 })
+        lyr.on('popupopen', () => lyr.closeTooltip())
         lyr.on({
           mouseover: e => { if (lyr.options.interactive) e.target.setStyle({ fillOpacity: 0.9, weight: 2 }) },
           mouseout: e => { if (lyr.options.interactive) e.target.setStyle({ fillOpacity: 0.7, weight: 1 }) },
