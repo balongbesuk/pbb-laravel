@@ -63,23 +63,49 @@ class PublicMapTest extends TestCase {
   $this->assertStringNotContainsString('Mode lokal',$portal);
   $this->assertStringNotContainsString('TURNSTILE_SECRET_KEY',$portal);
  }
- public function test_public_and_officer_map_carry_region_layers(): void {
-  // Layer desa/dusun/RW/RT/blok untuk toggle+filter; publik tetap tersensor.
-  $this->getJson('/api-peta/publik')->assertOk()
-   ->assertJsonPath('features.0.properties.desa','Uji')
-   ->assertJsonPath('features.0.properties.dusun','Krajan')
-   ->assertJsonPath('features.0.properties.rw','02')
-   ->assertJsonPath('features.0.properties.rt','01')
-   ->assertJsonPath('features.0.properties.blok','006');
-  $admin=User::first();
-  $this->actingAs($admin)->getJson('/api-peta/wp')->assertOk()
-   ->assertJsonPath('features.0.properties.dusun','Krajan')
-   ->assertJsonPath('features.0.properties.rw','02')
-   ->assertJsonPath('features.0.properties.nama_wp','Budi Santoso');
+ public function test_region_layers_match_nextjs_boundaries_and_stats(): void {
+  // Layer wilayah = poligon batas village.json (regionType) + statistik
+  // % lunas, persis PBB Next.js; bukan pengelompokan bidang WP.
+  $poly=['type'=>'Polygon','coordinates'=>[[[112.2,-7.5],[112.21,-7.5],[112.21,-7.51],[112.2,-7.5]]]];
+  Storage::disk('local')->put('pbb-next/maps/village.json',json_encode([
+   'type'=>'FeatureCollection','features'=>[
+    ['type'=>'Feature','geometry'=>$poly,'properties'=>['name'=>'DESA UJI','regionType'=>'DESA','rt'=>'','rw'=>'','dusun'=>'']],
+    ['type'=>'Feature','geometry'=>$poly,'properties'=>['name'=>'DUSUN KRAJAN','regionType'=>'DUSUN','rt'=>'','rw'=>'','dusun'=>'Krajan']],
+    ['type'=>'Feature','geometry'=>$poly,'properties'=>['name'=>'RW02','regionType'=>'RW','rt'=>'','rw'=>'02','dusun'=>'']],
+    ['type'=>'Feature','geometry'=>$poly,'properties'=>['name'=>'RT01RW02','regionType'=>'RT','rt'=>'01','rw'=>'02','dusun'=>'']],
+    ['type'=>'Feature','geometry'=>$poly,'properties'=>['name'=>'BLOK006','regionType'=>'BLOK','rt'=>'','rw'=>'','dusun'=>'','blok'=>'006']],
+   ]]));
+  TaxData::create(['nop'=>'35.17.040.019.006-0094.0','nama_wp'=>'Siti Aminah','alamat_objek'=>'Jl Uji 2',
+   'ketetapan'=>100000,'sisa_tagihan'=>0,'tahun'=>2026,'dusun'=>'Krajan','rt'=>'01','rw'=>'02','payment_status'=>'LUNAS']);
+  $r=$this->getJson('/api-peta/wilayah')->assertOk()
+   ->assertJsonPath('geojson.features.0.properties.regionType','DESA')
+   ->assertJsonPath('geojson.features.3.properties.regionType','RT')
+   ->assertJsonPath('geojson.features.4.properties.blok','006')
+   ->assertJsonPath('stats.RT_1RW_2.total',2)
+   ->assertJsonPath('stats.RT_1RW_2.lunas',1)
+   ->assertJsonPath('stats.RW_2.percentage',50)
+   ->assertJsonPath('stats.DUSUN_KRAJAN.total',2)
+   ->assertJsonPath('stats.BLOK_006.total',2)
+   ->assertJsonPath('stats.DESA_TOTAL.percentage',50);
+  $this->assertStringNotContainsString('Santoso',$r->getContent());
+  $this->assertStringNotContainsString('fullNop',$r->getContent());
+  // Saklar GIS publik mati -> endpoint wilayah publik 404, petugas tetap bisa.
+  $this->cfg->update(['enable_public_gis'=>false]);
+  $this->getJson('/api-peta/wilayah')->assertNotFound();
+  $this->actingAs(User::first())->getJson('/api-peta/wilayah-petugas')->assertOk()
+   ->assertJsonPath('stats.DESA_TOTAL.total',2);
+  // Panel: urutan DS/DN/RW/RT, Blok, WP + warna heatmap Next.js.
   $panel=file_get_contents(resource_path('js/MapLayerControl.jsx'));
-  foreach(['Desa','Dusun','RW','RT','Blok'] as $label) $this->assertStringContainsString($label,$panel);
-  foreach(['js/Pages/PublicMap.jsx','js/Pages/Gis.jsx'] as $page)
-   $this->assertStringContainsString('MapLayerPanel',file_get_contents(resource_path($page)));
+  foreach(['DS','DN','Toggle Peta Blok PBB','Toggle Peta Bidang WP','#10b981','#84cc16','#eab308','#f97316','#ef4444','Status Bayar','Sangat Baik'] as $label)
+   $this->assertStringContainsString($label,$panel);
+  $this->assertLessThan(strpos($panel,"'DN'"),strpos($panel,"'DS'"));
+  foreach(['js/Pages/PublicMap.jsx','js/Pages/Gis.jsx'] as $page){
+   $src=file_get_contents(resource_path($page));
+   $this->assertStringContainsString('NextLayerPanel',$src);
+   $this->assertStringContainsString('buildRegionLayers',$src);
+  }
+  // Publik tidak memuat bidang WP sama sekali (seperti Next.js isPublic).
+  $this->assertStringNotContainsString('/api-peta/wp',file_get_contents(resource_path('js/Pages/PublicMap.jsx')));
  }
  public function test_public_map_rate_limited(): void {
   for($i=0;$i<30;$i++) $this->getJson('/api-peta/publik')->assertOk();

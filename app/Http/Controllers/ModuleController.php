@@ -83,8 +83,12 @@ class ModuleController extends Controller {
   $json=file_get_contents($r->file('file')->getRealPath());
   $decoded=json_decode($json,true);
   if (!is_array($decoded) || ($decoded['type']??null)!=='FeatureCollection') return back()->with('error','File harus GeoJSON FeatureCollection.');
-  Storage::disk('local')->put('pbb-next/maps/wp.json',$json);
-  AuditLog::record('GIS_UPLOAD','Map','wp.json',count($decoded['features']??[]).' poligon',$r->user()->id);
+  // File batas wilayah (regionType desa/dusun/RW/RT/blok, seperti village.json
+  // Next.js) disimpan terpisah dari bidang WP.
+  $isRegion=collect($decoded['features']??[])->contains(fn($f)=>isset($f['properties']['regionType']));
+  $target=$isRegion?'pbb-next/maps/village.json':'pbb-next/maps/wp.json';
+  Storage::disk('local')->put($target,$json);
+  AuditLog::record('GIS_UPLOAD','Map',basename($target),count($decoded['features']??[]).' poligon',$r->user()->id);
   return back()->with('success','Peta privat diperbarui.');
  }
 

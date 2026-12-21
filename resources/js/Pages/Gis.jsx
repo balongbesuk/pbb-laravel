@@ -2,10 +2,11 @@ import Layout from '../Layout'
 import { Head, Link, useForm, usePage, router } from '@inertiajs/react'
 import { useEffect, useRef, useState } from 'react'
 import 'leaflet/dist/leaflet.css'
-import { addBaseTileLayer } from '../baseTileLayer'
-import { useMapLayers, MapLayerPanel, applyLayers } from '../MapLayerControl'
+import { addBaseTileLayer, addSatelliteTileLayer } from '../baseTileLayer'
+import { useNextLayers, NextLayerPanel, NextMapLegend, buildRegionLayers } from '../MapLayerControl'
 
-const COLORS = { LUNAS: '#059669', BELUM_LUNAS: '#d97706', TIDAK_TERBIT: '#71717a', SUSPEND: '#e11d48' }
+const COLORS = { LUNAS: '#10b981', BELUM_LUNAS: '#ef4444' }
+const BORDERS = { LUNAS: '#34d399', BELUM_LUNAS: '#f87171' }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 // Bobot heatmap tunggakan sederhana: belum lunas paling "panas".
 const HEAT = { BELUM_LUNAS: ['#dc2626', 26, 0.45], SUSPEND: ['#e11d48', 22, 0.4], TIDAK_TERBIT: ['#a1a1aa', 14, 0.3], LUNAS: ['#059669', 12, 0.25] }
@@ -23,7 +24,6 @@ export default function Gis() {
   const [info, setInfo] = useState('Memuat peta…')
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState(null) // {index, nop, name}
-  const [basemap, setBasemap] = useState('peta') // 'peta' | 'satelit'
   const [heatmap, setHeatmap] = useState(false)
   const [digitizing, setDigitizing] = useState(false)
   const [digitizeCount, setDigitizeCount] = useState(0)
@@ -36,64 +36,110 @@ export default function Gis() {
   const digitizingRef = useRef(false)
   const f = useForm({ file: null })
   const [features, setFeatures] = useState([])
-  const layers = useMapLayers(features)
-  useEffect(() => { applyLayers(layerRef.current, layers, COLORS) }, [layers.level, layers.hidden, features])
+  const [region, setRegion] = useState(null)
+  const [wpLoaded, setWpLoaded] = useState(false)
+  const regionRef = useRef(null)
+  const layers = useNextLayers({ onWpOff: () => {
+    digitizingRef.current = false; setDigitizing(false)
+    digitizeRef.current?.markers.forEach(m => m.remove()); digitizeRef.current?.preview?.remove(); digitizeRef.current = null
+  } })
+  const { show } = layers
 
   useEffect(() => {
     let cancelled = false, map
-    Promise.all([import('leaflet'), fetch('/api-peta/wp').then(r => { if (!r.ok) throw new Error(r.status); return r.json() })])
-      .then(([mod, geo]) => {
+    Promise.all([import('leaflet'), fetch('/api-peta/wilayah-petugas').then(r => { if (!r.ok) throw new Error(r.status); return r.json() })])
+      .then(([mod, data]) => {
         if (cancelled) return
         const L = mod.default; leafletRef.current = L
-        map = L.map(mapRef.current).setView([-7.55, 112.23], 14)
+        map = L.map(mapRef.current, { zoomControl: false, minZoom: 14, maxZoom: 21 }).setView([-7.5744, 112.235], 15)
         mapObjRef.current = map
         baseRef.current = addBaseTileLayer(L, map)
         map.on('click', e => { if (digitizingRef.current) addDigitizePoint(e.latlng) })
+        setRegion(data)
+        layers.enablePresent(data.geojson?.features)
+        const n = data.geojson?.features?.length || 0
+        setInfo(n ? `Peta Wilayah tahun ${data.tahun}: heatmap % lunas per Desa/Dusun/RW/RT/Blok. Nyalakan WP untuk bidang per wajib pajak.`
+          : 'Batas wilayah (village.json) belum ada. Admin dapat mengunggah GeoJSON batas wilayah.')
+      })
+      .catch(() => setInfo('Peta belum tersedia atau akses ditolak.'))
+    return () => { cancelled = true; map?.remove(); mapObjRef.current = null }
+  }, [])
+
+  // Render layer wilayah tiap toggle berubah (urutan & gaya Next.js).
+  useEffect(() => {
+    const L = leafletRef.current, map = mapObjRef.current
+    if (!L || !map || !region) return
+    regionRef.current?.remove()
+    const detailHref = p => '/data-pajak?status=BELUM_LUNAS'
+      + (p.dusun ? `&dusun=${encodeURIComponent(p.dusun)}` : '')
+    const group = buildRegionLayers(L, region.geojson, region.stats || {}, show,
+      { detailHref, isMobile: window.innerWidth < 768 })
+    group.addTo(map); regionRef.current = group
+    if (!regionRef.current._fitted) {
+      regionRef.current._fitted = true
+      requestAnimationFrame(() => {
+        map.invalidateSize()
+        const b = group.getBounds?.()
+        if (b?.isValid()) map.fitBounds(b, { padding: [20, 20] })
+      })
+    }
+  }, [region, show.desa, show.dusun, show.rw, show.rt, show.blok])
+
+  // Bidang WP dimuat saat toggle WP pertama kali dinyalakan (seperti Next.js).
+  useEffect(() => {
+    const L = leafletRef.current, map = mapObjRef.current
+    if (!show.wp) { layerRef.current?.remove(); return }
+    if (!L || !map) return
+    if (layerRef.current) { layerRef.current.addTo(map); return }
+    let cancelled = false
+    setInfo('Memuat Bidang WP…')
+    fetch('/api-peta/wp').then(r => { if (!r.ok) throw new Error(r.status); return r.json() })
+      .then(geo => {
+        if (cancelled) return
         geo.features?.forEach((ft, i) => { ft.properties = { ...(ft.properties || {}), _index: i } })
         const layer = L.geoJSON(geo, {
           style: feature => {
-            const c = COLORS[feature.properties?.payment_status] || '#2563eb'
-            return { color: c, weight: 1.5, fillColor: c, fillOpacity: 0.35 }
+            const st = feature.properties?.payment_status
+            return { color: BORDERS[st] || '#cbd5e1', weight: 1, fillColor: COLORS[st] || '#94a3b8', fillOpacity: 0.65 }
           },
           onEachFeature: (feature, lyr) => {
             const p = feature.properties || {}
             const canEdit = auth.user.role === 'ADMIN' && feature.geometry?.type === 'Polygon'
             lyr.bindPopup(`<b>${esc(p.name || p.nama_wp || 'Bidang')}</b><br/>NOP: ${esc(p.fullNop || p.nop || '-')}`
               + `<br/>${esc([p.desa && 'Desa ' + p.desa, p.dusun && 'Dusun ' + p.dusun, p.rw && 'RW ' + p.rw, p.rt && 'RT ' + p.rt, p.blok && 'Blok ' + p.blok].filter(Boolean).join(' · ') || '-')}`
-              + `<br/>Status: ${esc(p.payment_status || 'tidak ada data tahun ini')}`
+              + `<br/>Status: ${esc(p.payment_status || 'TIDAK ADA DATA')}`
               + (canEdit ? `<br/><button data-edit-polygon="${p._index}" class="font-bold text-emerald-700 mt-1">Edit titik poligon</button>` : ''))
             lyr.on('popupopen', e => {
               const btn = e.popup.getElement()?.querySelector('[data-edit-polygon]')
               if (btn) btn.onclick = () => startEdit(lyr)
             })
+            lyr.on({
+              mouseover: e => e.target.setStyle({ fillOpacity: 0.9, weight: 2 }),
+              mouseout: e => e.target.setStyle({ fillOpacity: 0.65, weight: 1 }),
+            })
           },
         }).addTo(map)
-        layerRef.current = layer; setFeatures(geo.features || [])
+        layerRef.current = layer; setFeatures(geo.features || []); setWpLoaded(true)
         const n = geo.features?.length || 0
-        requestAnimationFrame(() => { map.invalidateSize(); if (n && layer.getBounds().isValid()) map.fitBounds(layer.getBounds(), { padding: [20, 20] }) })
-        setInfo(n ? `${n} bidang terpetakan (data privat, hanya petugas).` : 'Belum ada poligon. Admin dapat mengunggah GeoJSON.')
+        setInfo(n ? `${n} bidang terpetakan (data privat, hanya petugas).` : 'Belum ada poligon WP. Admin dapat mengunggah GeoJSON.')
       })
-      .catch(() => setInfo('Peta belum tersedia atau akses ditolak.'))
-    return () => { cancelled = true; map?.remove(); mapObjRef.current = null }
-  }, [])
+      .catch(() => setInfo('Bidang WP belum tersedia atau akses ditolak.'))
+    return () => { cancelled = true }
+  }, [show.wp, region])
 
-  // Toggle peta dasar: OSM <-> citra satelit Esri World Imagery.
-  const toggleBasemap = next => {
+  // Toggle satelit dari panel layer (seperti Next.js).
+  useEffect(() => {
     const L = leafletRef.current, map = mapObjRef.current
-    if (!L || !map || next === basemap) return
-    if (next === 'satelit') {
-      if (!satRef.current) satRef.current = L.tileLayer(
-        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-        { maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin',
-          attribution: 'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics' })
-      baseRef.current?.remove(); satRef.current.addTo(map); satRef.current.bringToBack()
+    if (!L || !map) return
+    if (show.satellite) {
+      if (!satRef.current) satRef.current = addSatelliteTileLayer(L, map)
+      else satRef.current.addTo(map)
+      baseRef.current?.remove(); satRef.current.bringToBack()
     } else {
       satRef.current?.remove()
       if (baseRef.current) { baseRef.current.addTo(map); baseRef.current.bringToBack() }
-      else baseRef.current = addBaseTileLayer(L, map)
     }
-    setBasemap(next)
-  }
+  }, [show.satellite, region])
 
   // Heatmap sederhana: lingkaran lunak di centroid tiap bidang, warna/ukuran
   // menurut status bayar. Layer terpisah, tidak mengubah layer bidang.
@@ -201,7 +247,8 @@ export default function Gis() {
 
   const search = e => {
     e.preventDefault()
-    const q = query.trim().toLowerCase(); if (!q || !layerRef.current) return
+    const q = query.trim().toLowerCase(); if (!q) return
+    if (!layerRef.current) { layers.setWp(true); setInfo('Memuat Bidang WP… klik Cari lagi setelah bidang tampil.'); return }
     let found = null
     ;(layerRef.current._allLayers || []).forEach(lyr => {
       const p = lyr.feature?.properties || {}
@@ -225,23 +272,18 @@ export default function Gis() {
         </form>
       </div>
       <div className="flex flex-wrap items-center gap-2 mb-3" aria-label="Tampilan peta">
-        <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Dasar:</span>
-        <button className={chip(basemap === 'peta')} aria-pressed={basemap === 'peta'} onClick={() => toggleBasemap('peta')}>Peta</button>
-        <button className={chip(basemap === 'satelit')} aria-pressed={basemap === 'satelit'} onClick={() => toggleBasemap('satelit')}>Satelit</button>
         <button className={chip(heatmap)} aria-pressed={heatmap} onClick={() => setHeatmap(v => !v)}>Heatmap tunggakan</button>
         <span className="flex flex-wrap gap-2 ml-auto">
           <a className="btn btn-light !min-h-11" href="/peta/export-gpx">Export GPX</a>
           <Link className="btn btn-light !min-h-11" href="/laporan-gis">Laporan GIS</Link>
-          {isAdmin && !digitizing && <button className="btn btn-green !min-h-11" onClick={startDigitize}>+ Digitasi Poligon</button>}
         </span>
       </div>
-      <div className="flex flex-wrap gap-4 text-sm mb-3">
+      {show.wp && <div className="flex flex-wrap gap-4 text-sm mb-3">
         {Object.entries(COLORS).map(([k, c]) => <span key={k} className="flex items-center gap-1.5">
           <span className="inline-block w-3.5 h-3.5 rounded" style={{ background: c }} />{k.replace('_', ' ')}</span>)}
-        <span className="flex items-center gap-1.5"><span className="inline-block w-3.5 h-3.5 rounded bg-blue-600" />Tanpa data</span>
+        <span className="flex items-center gap-1.5"><span className="inline-block w-3.5 h-3.5 rounded" style={{ background: '#94a3b8' }} />Tidak ada data</span>
         {heatmap && <span className="text-slate-500">Heatmap: lingkaran merah besar = belum lunas, hijau kecil = lunas.</span>}
-      </div>
-      <MapLayerPanel layers={layers} />
+      </div>}
       {editing && <div className="flex flex-wrap items-center gap-3 mb-3 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3">
         <span className="font-semibold mr-auto">Mengedit: {editing.name} ({editing.nop || '-'})</span>
         <button className="btn btn-green" onClick={saveEdit}>Simpan Poligon</button>
@@ -261,10 +303,16 @@ export default function Gis() {
           {savingDigitize ? 'Menyimpan…' : 'Simpan Poligon Baru'}</button>
         <button className="btn" onClick={() => { cancelDigitize(); setInfo('Digitasi dibatalkan.') }}>Batal</button>
       </div>}
-      <div ref={mapRef} className="w-full rounded-xl border border-slate-200 z-0" style={{ height: '65vh', minHeight: 380 }} />
-      <p className="text-sm text-slate-600 mt-3">Poligon hanya disajikan ke petugas login, tidak publik. Peta dasar dari OpenStreetMap, citra satelit dari Esri World Imagery.</p>
+      <div className="relative w-full rounded-xl border border-slate-200 overflow-hidden" style={{ height: '65vh', minHeight: 380 }}>
+        <div ref={mapRef} className="absolute inset-0 z-0" />
+        <NextLayerPanel layers={layers}
+          onZoom={d => d > 0 ? mapObjRef.current?.zoomIn() : mapObjRef.current?.zoomOut()}
+          digitize={isAdmin ? { active: digitizing, onToggle: () => digitizing ? cancelDigitize() : startDigitize() } : null} />
+        <NextMapLegend />
+      </div>
+      <p className="text-sm text-slate-600 mt-3">DS Desa · DN Dusun · RW · RT · ikon peta = Blok PBB · WP = bidang per wajib pajak (petugas saja). Peta dasar OpenStreetMap, satelit Esri World Imagery.</p>
       {isAdmin && <form onSubmit={e => { e.preventDefault(); f.post('/peta/upload') }} className="flex gap-3 flex-wrap mt-3">
         <input type="file" accept=".json,.geojson" onChange={e => f.setData('file', e.target.files[0])} />
-        <button className="btn btn-green" disabled={!f.data.file}>Unggah GeoJSON</button></form>}
+        <button className="btn btn-green" disabled={!f.data.file}>Unggah GeoJSON (bidang WP / batas wilayah)</button></form>}
     </div></Layout>
 }

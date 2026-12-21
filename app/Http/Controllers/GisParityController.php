@@ -47,4 +47,43 @@ class GisParityController extends Controller {
  public function mapClear(Request $r){ abort_if($r->user()->role!=='ADMIN',403); $r->validate(['konfirmasi'=>'required|in:HAPUS PETA']);
   $p=$this->mapPath(); if($p){copy($p,$p.'.bak-'.now()->format('YmdHis')); file_put_contents($p,json_encode(['type'=>'FeatureCollection','features'=>[]]));}
   AuditLog::record('GIS_CLEAR','Map','wp.json','Peta dikosongkan (cadangan dibuat)',$r->user()->id); return back()->with('success','Peta dikosongkan. Cadangan lama tersimpan.'); }
+
+ // Layer wilayah persis PBB Next.js: poligon batas desa/dusun/RW/RT/blok dari
+ // village.json (regionType) + statistik % lunas per wilayah (region-stats).
+ private function villagePath(): ?string { foreach([Storage::disk('local')->path('pbb-next/maps/village.json'),storage_path('app/pbb-next/maps/village.json'),storage_path('app/pbb-next/storage-maps/village.json'),public_path('maps/village.json')] as $p) if(is_file($p)) return $p; return null; }
+ private function regionStats(int $tahun): array {
+  $stats=[]; $put=function($key,$total,$lunas) use (&$stats){ $stats[$key]=['total'=>(int)$total,'lunas'=>(int)$lunas,'percentage'=>$total>0?($lunas/$total)*100:0]; };
+  $base=TaxData::where('tahun',$tahun);
+  $agg=fn($q)=>$q->selectRaw("count(*) total,sum(case when payment_status='LUNAS' then 1 else 0 end) lunas");
+  foreach($agg((clone $base)->whereNotNull('rt')->where('rt','<>','')->whereNotNull('rw')->where('rw','<>',''))->addSelect(['rt','rw'])->groupBy(['rt','rw'])->get() as $r)
+   if(is_numeric($r->rt)&&is_numeric($r->rw)) $put('RT_'.(int)$r->rt.'RW_'.(int)$r->rw,$r->total,$r->lunas??0);
+  foreach($agg((clone $base)->whereNotNull('rw')->where('rw','<>',''))->addSelect('rw')->groupBy('rw')->get() as $r)
+   if(is_numeric($r->rw)) $put('RW_'.(int)$r->rw,$r->total,$r->lunas??0);
+  foreach($agg((clone $base)->whereNotNull('dusun')->where('dusun','<>',''))->addSelect('dusun')->groupBy('dusun')->get() as $r){
+   $d=strtoupper(trim((string)$r->dusun)); if($d!=='') $put('DUSUN_'.$d,$r->total,$r->lunas??0); }
+  // Blok dari segmen NOP sebelum tanda '-' (3 digit), sama seperti Next.js.
+  foreach($agg((clone $base)->where('nop','like','%-%'))->selectRaw("substr(nop,instr(nop,'-')-3,3) blok")->groupBy('blok')->get() as $r){
+   $b=trim((string)$r->blok); if($b!=='') $put('BLOK_'.$b,$r->total,$r->lunas??0); }
+  $all=$agg(clone $base)->first(); $put('DESA_TOTAL',$all->total??0,$all->lunas??0);
+  return $stats;
+ }
+ public function regionLayers(Request $r){
+  $cfg=VillageConfig::current();
+  $user=$r->user();
+  if($user) abort_if($user->role==='PENGGUNA',403);
+  else abort_unless($cfg->enable_public_gis,404);
+  $tahun=(int)$r->integer('tahun',$cfg->tahun_pajak);
+  $p=$this->villagePath(); $geo=$p?json_decode(file_get_contents($p),true):null;
+  if(!is_array($geo)||!isset($geo['features'])) $geo=['type'=>'FeatureCollection','features'=>[]];
+  // Hanya properti wilayah yang diteruskan (tanpa data warga).
+  $geo['features']=array_values(array_filter(array_map(function($f){
+   if(!is_array($f)||!isset($f['geometry'])) return null;
+   $pr=is_array($f['properties']??null)?$f['properties']:[];
+   return ['type'=>'Feature','geometry'=>$f['geometry'],'properties'=>[
+    'name'=>$pr['name']??null,'regionType'=>$pr['regionType']??'LAINNYA',
+    'rt'=>$pr['rt']??'','rw'=>$pr['rw']??'','dusun'=>$pr['dusun']??'','blok'=>$pr['blok']??'']];
+  },$geo['features'])));
+  return response()->json(['tahun'=>$tahun,'geojson'=>$geo,'stats'=>$this->regionStats($tahun)],
+   200,['Cache-Control'=>'no-store']);
+ }
 }

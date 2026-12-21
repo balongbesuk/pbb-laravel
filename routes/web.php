@@ -8,6 +8,7 @@ Route::get('/', [PortalController::class,'index'])->name('portal');
 Route::redirect('/portal', '/');
 Route::post('/cek', [PortalController::class,'search'])->middleware('throttle:30,1')->name('portal.search');
 Route::get('/api-peta/publik', [PortalController::class,'publicMap'])->middleware('throttle:30,1')->name('portal.map');
+Route::get('/api-peta/wilayah', [GisParityController::class,'regionLayers'])->middleware('throttle:30,1')->name('portal.region-map');
 Route::post('/cek/pin', [PortalController::class,'pin'])->middleware('throttle:10,1')->name('portal.pin');
 Route::get('/kwitansi/{tax}', ReceiptController::class)->name('receipt');
 Route::get('/kwitansi/{tax}/pdf', [ReceiptController::class,'pdf'])->name('receipt.pdf');
@@ -46,6 +47,7 @@ Route::middleware('auth')->group(function(){
         });
         Route::get('/peta',[ModuleController::class,'gis'])->name('gis');
         Route::get('/api-peta/wp',[ModuleController::class,'gisData'])->name('gis.data');
+        Route::get('/api-peta/wilayah-petugas',[GisParityController::class,'regionLayers'])->name('gis.region-data');
         Route::get('/arsip',[ModuleController::class,'archive'])->name('archive');
         Route::get('/arsip/{archive}/unduh',[ModuleController::class,'archiveDownload'])->name('archive.download');
         Route::get('/transfer',[ModuleController::class,'transfers'])->name('transfers');
