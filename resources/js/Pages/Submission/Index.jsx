@@ -34,7 +34,7 @@ function Rows({items}){
 function ObjekTable({title,items}){
   if(!items?.length) return null
   return <div className="mt-3">
-    <h4 className="text-sm font-black">{title}</h4>
+    <h4 className="text-sm font-extrabold">{title}</h4>
     <div className="mt-1 overflow-x-auto rounded-xl border border-slate-200 bg-white">
       <table className="table !min-w-[560px]">
         <thead><tr><th>NOP</th><th>Nama WP</th><th>Alamat</th><th>Luas Tanah</th><th>Luas Bangunan</th></tr></thead>
@@ -196,7 +196,7 @@ export default function Index({rows,filters={}}){
               </tr>}
             </Fragment>})}
           {!list.length&&<tr><td colSpan="7" className="py-12 text-center">
-            <p className="font-black text-slate-700">Belum ada pengajuan masuk.</p>
+            <p className="font-extrabold text-slate-700">Belum ada pengajuan masuk.</p>
             <p className="mt-1 text-sm text-slate-600">
               {type||status||q?'Tidak ada hasil untuk filter ini. Coba ubah pencarian atau reset filter.'
                 :'Pengajuan warga dari portal akan muncul di sini.'}</p>

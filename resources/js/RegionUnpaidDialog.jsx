@@ -78,11 +78,11 @@ export default function RegionUnpaidDialog({ region, endpoint, onClose }) {
   return <div className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4"
     role="dialog" aria-modal="true" aria-label={`Detail WP belum bayar ${region.title || ''}`}
     onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-    <div className="bg-white text-slate-950 w-full sm:max-w-4xl max-h-[92vh] sm:max-h-[85vh] rounded-t-xl sm:rounded-xl shadow-md overflow-hidden flex flex-col">
+    <div className="bg-white text-slate-950 w-full sm:max-w-4xl max-h-[92vh] sm:max-h-[85vh] rounded-t-xl sm:rounded-xl  overflow-hidden flex flex-col">
       <div className="p-5 sm:p-8 pb-4 bg-slate-50">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="min-w-0">
-            <h3 className="text-xl sm:text-2xl font-black tracking-tight uppercase leading-tight">{region.title}</h3>
+            <h3 className="text-xl sm:text-2xl font-extrabold tracking-tight uppercase leading-tight">{region.title}</h3>
             <p className="text-xs sm:text-sm font-medium text-slate-500 mt-1">
               {dbSearch
                 ? <>Hasil pencarian untuk &quot;<span className="text-emerald-700 font-bold">{dbSearch}</span>&quot;</>
@@ -92,10 +92,10 @@ export default function RegionUnpaidDialog({ region, endpoint, onClose }) {
           <div className="flex sm:flex-col items-center sm:items-end justify-between gap-3 shrink-0">
             <div className="text-left sm:text-right">
               <p className="text-xs font-bold uppercase tracking-wide text-slate-600 mb-1">Total Piutang</p>
-              <p className="text-xl sm:text-2xl font-black tracking-tight text-rose-700">{rp(totalPiutang)}</p>
+              <p className="text-xl sm:text-2xl font-extrabold tracking-tight text-rose-700">{rp(totalPiutang)}</p>
             </div>
             <button onClick={onClose} aria-label="Tutup detail WP belum bayar"
-              className="min-h-11 min-w-11 rounded-full bg-white border border-slate-200 text-slate-600 font-black">✕</button>
+              className="min-h-11 min-w-11 rounded-full bg-white border border-slate-200 text-slate-600 font-extrabold">✕</button>
           </div>
         </div>
         <div className="relative mt-4">
@@ -105,7 +105,7 @@ export default function RegionUnpaidDialog({ region, endpoint, onClose }) {
             onChange={e => setSearch(e.target.value.replace(/[^a-zA-Z0-9\s./-]/g, ''))}
             className="w-full h-12 rounded-xl border border-slate-400 bg-white pl-4 pr-11 text-slate-900 placeholder:text-slate-500 outline-none focus:border-emerald-700" />
           {search && <button onClick={() => setSearch('')} aria-label="Bersihkan pencarian"
-            className="absolute right-2 top-1/2 -translate-y-1/2 min-h-11 min-w-11 text-slate-600 font-black">✕</button>}
+            className="absolute right-2 top-1/2 -translate-y-1/2 min-h-11 min-w-11 text-slate-600 font-extrabold">✕</button>}
         </div>
       </div>
 
@@ -132,7 +132,7 @@ export default function RegionUnpaidDialog({ region, endpoint, onClose }) {
               className="border border-slate-200 p-4 rounded-xl bg-white hover:shadow-sm hover:border-emerald-300 transition-all">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
-                  <h4 className="text-sm font-black uppercase tracking-tight text-slate-900 mb-1 break-words">{wp.nama_wp}</h4>
+                  <h4 className="text-sm font-extrabold uppercase tracking-tight text-slate-900 mb-1 break-words">{wp.nama_wp}</h4>
                   <div className="flex flex-wrap items-center gap-2 mb-2">
                     {(wp.rt || wp.rw) && <span className="inline-flex text-xs font-bold uppercase bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 text-slate-500 whitespace-nowrap">
                       RT {wp.rt || '-'} / RW {wp.rw || '-'}</span>}
@@ -145,7 +145,7 @@ export default function RegionUnpaidDialog({ region, endpoint, onClose }) {
                   </button>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-sm font-black text-rose-700 tracking-tight">{rp(wp.ketetapan)}</p>
+                  <p className="text-sm font-extrabold text-rose-700 tracking-tight">{rp(wp.ketetapan)}</p>
                   {wp.sisa_tagihan !== null && wp.sisa_tagihan !== undefined
                     && Number(wp.sisa_tagihan) !== Number(wp.ketetapan)
                     && <p className="text-xs font-bold text-slate-500 mt-1">Sisa {rp(wp.sisa_tagihan)}</p>}

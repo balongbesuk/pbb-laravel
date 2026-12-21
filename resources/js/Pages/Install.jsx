@@ -4,9 +4,9 @@ export default function Install({ checks, tahun }) {
   const field = (k,label,type='text') => <label className="block text-sm font-semibold">{label}
     <input className="input mt-1 w-full" type={type} autoComplete={k.includes('password')?'new-password':k==='username'?'username':'off'} value={f.data[k]} onChange={e=>f.setData(k,e.target.value)} required={k!=='kecamatan'&&k!=='kabupaten'} />
     {f.errors[k] && <span className="text-rose-600 text-xs">{f.errors[k]}</span>}</label>
-  return <div className="min-h-screen bg-[#0A192F] flex items-center justify-center p-4"><Head title="Install PBB" />
-    <form onSubmit={e=>{e.preventDefault();f.post('/install')}} className="bg-white rounded-2xl p-6 w-full max-w-lg space-y-4">
-      <h1 className="text-2xl font-black">Install PBB Manager</h1>
+  return <div className="min-h-screen bg-[#f4f6f4] flex items-center justify-center p-4"><Head title="Install PBB" />
+    <form onSubmit={e=>{e.preventDefault();f.post('/install')}} className="bg-white rounded-xl p-6 w-full max-w-lg space-y-4">
+      <h1 className="text-2xl font-extrabold">Install PBB Manager</h1>
       <p className="text-sm text-slate-600">Satu halaman saja: isi desa + akun admin, langsung masuk dashboard. Wizard ini mati sendiri sesudah install.</p>
       <ul className="text-sm space-y-1">{checks.map(c=><li key={c.label}>{c.ok?'✅':'❌'} {c.label}</li>)}</ul>
       {field('nama_desa','Nama desa')}{field('kecamatan','Kecamatan')}{field('kabupaten','Kabupaten')}

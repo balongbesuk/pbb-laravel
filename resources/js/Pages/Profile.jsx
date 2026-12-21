@@ -4,7 +4,7 @@ function UploadGambar({judul,keterangan,url,ada,src,hapusUrl,accept}){
  const form=useForm({file:null})
  const {errors}=usePage().props
  return <div className="card p-5 space-y-3">
-  <h2 className="font-black">{judul}</h2><p className="text-sm text-slate-600">{keterangan}</p>
+  <h2 className="font-extrabold">{judul}</h2><p className="text-sm text-slate-600">{keterangan}</p>
   {ada&&<img src={src} alt={judul} width={256} height={128} className="max-h-32 w-auto rounded-xl border border-slate-300 bg-white p-1"/>}
   <form onSubmit={e=>{e.preventDefault();form.post(url,{forceFormData:true,onSuccess:()=>form.reset()})}}
    className="flex flex-wrap gap-3 items-center">
@@ -23,7 +23,7 @@ export default function Profile({profile}){
  return <Layout title="Profil Saya"><Head title="Profil"/>
   <div className="grid lg:grid-cols-2 gap-4 items-start">
    <form onSubmit={e=>{e.preventDefault();form.put('/profil',{preserveScroll:true})}} className="card p-5 space-y-3">
-    <h2 className="font-black">Data Diri</h2>
+    <h2 className="font-extrabold">Data Diri</h2>
     <p className="text-sm text-slate-600">Username <b>{profile.username}</b> · {profile.role}
      {[profile.dusun,profile.rt&&'RT '+profile.rt,profile.rw&&'RW '+profile.rw].filter(Boolean).length
        ?' · '+[profile.dusun,profile.rt&&'RT '+profile.rt,profile.rw&&'RW '+profile.rw].filter(Boolean).join(' '):''}</p>
@@ -35,7 +35,7 @@ export default function Profile({profile}){
     <button className="btn btn-green" disabled={form.processing}>Simpan Profil</button>
    </form>
    <form onSubmit={e=>{e.preventDefault();pw.post('/profil/password',{preserveScroll:true,onSuccess:()=>pw.reset()})}} className="card p-5 space-y-3">
-    <h2 className="font-black">Ganti Password</h2>
+    <h2 className="font-extrabold">Ganti Password</h2>
     {[['current_password','Password Lama'],['password','Password Baru (min 12)'],['password_confirmation','Ulangi Password Baru']].map(([k,l])=>
      <label key={k} className="text-sm font-bold block">{l}<input className="input mt-1" type="password"
        value={pw.data[k]} onChange={e=>pw.setData(k,e.target.value)} required/></label>)}

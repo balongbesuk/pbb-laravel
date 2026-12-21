@@ -53,7 +53,7 @@ export default function Notifications({ items, unreadCount, configured, publicKe
   return <Layout title="Notifikasi"><Head title="Notifikasi" />
     <div className="card p-5 mb-5">
       <div className="flex flex-wrap items-center gap-3 mb-3">
-        <h2 className="font-black">Kotak Masuk</h2>
+        <h2 className="font-extrabold">Kotak Masuk</h2>
         {unreadCount>0&&<span className="badge bg-rose-100 text-rose-800">{unreadCount} belum dibaca</span>}
         {unreadCount>0&&<button className="btn btn-light ml-auto"
           onClick={()=>router.post('/notifikasi/baca-semua',{},{preserveScroll:true})}>Tandai Semua Dibaca</button>}
@@ -74,7 +74,7 @@ export default function Notifications({ items, unreadCount, configured, publicKe
       <div className="flex gap-2 mt-3 flex-wrap">{items.links.map((l,i)=>
         <Link key={i} href={l.url||'#'} className={`btn ${l.active?'btn-green':'btn-light'}`} dangerouslySetInnerHTML={{__html:l.label}}/>)}</div>
     </div>
-    <h2 className="font-black mb-3">Notifikasi Push Perangkat</h2>
+    <h2 className="font-extrabold mb-3">Notifikasi Push Perangkat</h2>
     <div className="card p-6 mb-5">
       {!configured && <p className="rounded-xl bg-amber-50 border border-amber-200 text-amber-800 p-4 font-semibold mb-4">
         Kunci VAPID belum diisi. Admin server menjalankan <code>php artisan push:vapid</code> lalu mengisi hasilnya ke .env.</p>}

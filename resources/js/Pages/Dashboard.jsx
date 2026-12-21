@@ -1,6 +1,5 @@
 import Layout,{rp,statusBadge} from '../Layout'
 import { Head, Link } from '@inertiajs/react'
-import { Users, CheckCircle2, Clock, TrendingUp, Target, Wallet, AlertCircle } from 'lucide-react'
 
 // Props tambahan (opsional, section hanya tampil bila dikirim backend):
 //   trend / trend12 / perBulan : [{ bulan|label|month, terbayar|nominal|amount,
@@ -17,13 +16,13 @@ const trendCount=t=>t.jumlah??t.transaksi??t.total??null
 
 function WilayahSection({title,rows,labelKey,prefix}){
  if(!rows?.length) return null
- return <section className="card p-5"><h2 className="font-black text-lg mb-4">{title}</h2>
+ return <section className="card p-5"><h2 className="font-extrabold text-lg mb-4">{title}</h2>
   {rows.map((d,i)=>{const p=d.total?Math.round(d.lunas/d.total*100):0
    const label=d[labelKey]??d.label??d.name??'-'
    return <div key={String(label)+i} className="mb-4">
     <div className="flex justify-between text-sm font-bold"><span>{prefix}{label}</span><span>{d.lunas}/{d.total} · {p}%</span></div>
     <div className="h-3 bg-slate-200 rounded-full overflow-hidden mt-1" role="progressbar" aria-valuenow={p} aria-valuemin="0" aria-valuemax="100" aria-label={`${title} ${prefix}${label}`}>
-     <div className="h-full bg-emerald-700" style={{width:p+'%'}}/></div>
+     <div className="h-full bg-[#166534]" style={{width:p+'%'}}/></div>
     <div className="text-xs text-slate-600 mt-1">Sisa {rp(d.sisa)}</div></div>})}
  </section>
 }
@@ -33,48 +32,57 @@ export default function Dashboard({stats,perDusun,ledger,tahun,trend,trend12,per
  const trendRows=(trend12||trend||perBulan||[]).slice(-12)
  const trendMax=Math.max(0,...trendRows.map(trendValue))
  const rtRows=perRt||perRT, rwRows=perRw||perRW
- const cards=[['Total WP',stats.total,'text-slate-900',Users,'bg-slate-100 text-slate-700'],['Lunas',stats.lunas,'text-emerald-700',CheckCircle2,'bg-emerald-100 text-emerald-800'],['Belum Lunas',stats.belum,'text-amber-700',Clock,'bg-amber-100 text-amber-800'],['Realisasi',stats.persen+'%','text-blue-700',TrendingUp,'bg-blue-100 text-blue-700'],['Target',rp(stats.target),'text-slate-900',Target,'bg-slate-100 text-slate-700'],['Terbayar',rp(stats.terbayar),'text-emerald-700',Wallet,'bg-emerald-100 text-emerald-800'],['Sisa Tagihan',rp(stats.sisa),'text-rose-700',AlertCircle,'bg-rose-100 text-rose-800']]
+ const strip=[['Total WP',stats.total],['Lunas',stats.lunas],['Belum lunas',stats.belum],['Target',rp(stats.target)]]
  return <Layout title={`Dashboard PBB ${tahun}`}><Head title="Dashboard"/>
-  {/* Gradient navy banner dipertahankan sebagai identitas area ringkasan utama. */}
-  <div className="card p-5 mb-6 bg-gradient-to-r from-[#0A192F] to-[#12325e] !border-0 text-white">
-   <div className="flex flex-wrap items-end justify-between gap-3">
-    <div><div className="text-xs font-bold uppercase tracking-wide text-emerald-300">Realisasi {tahun}</div>
-    <div className="text-4xl font-black mt-1">{stats.persen}%</div>
-    <div className="text-sm text-blue-200 mt-1">{rp(stats.terbayar)} dari target {rp(stats.target)}</div></div>
-    <Link href="/data-pajak" className="btn btn-green">Buka Data Pajak →</Link></div>
-   <div className="h-3 bg-white/15 rounded-full overflow-hidden mt-4" role="progressbar" aria-valuenow={stats.persen} aria-valuemin="0" aria-valuemax="100">
-    <div className="h-full bg-emerald-400 rounded-full transition-all" style={{width:Math.min(100,stats.persen)+'%'}}/></div></div>
-  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">{cards.map(([l,v,c,Icon,chip])=>
-   <div key={l} className="card p-5"><div className="flex items-center justify-between gap-2">
-    <div className="text-xs font-bold uppercase tracking-wide text-slate-600">{l}</div>
-    <span className={`rounded-lg p-1.5 ${chip}`}><Icon size={16}/></span></div>
-   <div className={`text-xl sm:text-2xl font-black mt-1 break-words ${c}`}>{v}</div></div>)}</div>
+  <section className="card border-t-4 border-t-[#166534] p-5 sm:p-6 mb-6">
+   <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+    <div>
+     <div className="text-sm font-bold text-slate-600">Realisasi {tahun}</div>
+     <div className="flex items-baseline gap-3 mt-1">
+      <span className="text-5xl font-extrabold tracking-tight">{stats.persen}%</span>
+      <span className="text-slate-700"><b className="money">{rp(stats.terbayar)}</b> dari target <span className="money">{rp(stats.target)}</span></span>
+     </div>
+    </div>
+    <div className="text-left sm:text-right">
+     <div className="text-sm font-bold text-slate-600">Sisa tagihan</div>
+     <div className="text-2xl font-extrabold text-amber-900 money">{rp(stats.sisa)}</div>
+     <Link href="/data-pajak?status=BELUM_LUNAS" className="font-semibold text-emerald-800 underline underline-offset-2">{stats.belum} WP belum lunas</Link>
+    </div>
+   </div>
+   <div className="h-2.5 bg-slate-200 rounded-full overflow-hidden mt-5" role="progressbar" aria-valuenow={stats.persen} aria-valuemin="0" aria-valuemax="100" aria-label={`Realisasi ${stats.persen}%`}>
+    <div className="h-full bg-[#166534] rounded-full" style={{width:Math.min(100,stats.persen)+'%'}}/></div>
+   <dl className="grid grid-cols-2 lg:grid-cols-4 mt-5 border-t border-slate-200">
+    {strip.map(([l,v])=><div key={l} className="pt-4 pr-4">
+     <dt className="text-xs font-bold uppercase tracking-wide text-slate-600">{l}</dt>
+     <dd className="text-xl font-extrabold mt-0.5 money">{v}</dd></div>)}
+   </dl>
+  </section>
   {trendRows.length>0&&<section className="card p-5 mb-6" aria-label="Trend pembayaran 12 bulan">
-   <div className="flex flex-wrap justify-between gap-2 mb-4"><h2 className="font-black text-lg">Trend Pembayaran 12 Bulan</h2>
+   <div className="flex flex-wrap justify-between gap-2 mb-4"><h2 className="font-extrabold text-lg">Pembayaran per bulan</h2>
     <span className="text-sm font-bold text-emerald-700">Total {rp(trendRows.reduce((s,t)=>s+trendValue(t),0))}</span></div>
    <div className="flex items-end gap-1.5 sm:gap-3 h-44">
     {trendRows.map((t,i)=>{const v=trendValue(t),h=trendMax?Math.max(2,Math.round(v/trendMax*100)):2,n=trendCount(t)
      return <div key={trendLabel(t)+i} className="flex-1 min-w-0 flex flex-col items-center justify-end h-full gap-1"
       title={`${trendLabel(t)}: ${rp(v)}${n!==null?` · ${n} pembayaran`:''}`}>
-      <div className="text-xs font-bold text-slate-600 text-center leading-tight break-all">{v?rp(v).replace('Rp',''):''}</div>
-      <div className="w-full max-w-12 rounded-t-lg bg-emerald-700" style={{height:h+'%'}}/>
+      
+      <div className="w-full max-w-10 rounded-t bg-[#166534]" style={{height:h+'%'}}/>
       <div className="text-xs font-semibold text-slate-600 text-center leading-tight">{trendLabel(t)}</div></div>})}
    </div>
-   <p className="text-xs text-slate-600 mt-2">Nominal terbayar per bulan{trendRows.some(t=>trendCount(t)!==null)?', arahkan kursor atau sentuh batang untuk jumlah pembayaran':''}.</p>
+   <p className="text-xs text-slate-600 mt-2">Arahkan kursor atau sentuh batang untuk nominal{trendRows.some(t=>trendCount(t)!==null)?' dan jumlah pembayaran':''}.</p>
   </section>}
   <div className="grid lg:grid-cols-2 gap-6">
-   <section className="card p-5"><h2 className="font-black text-lg mb-4">Realisasi per Dusun</h2>
+   <section className="card p-5"><h2 className="font-extrabold text-lg mb-4">Realisasi per Dusun</h2>
     {perDusun.map(d=>{const p=d.total?Math.round(d.lunas/d.total*100):0;return <div key={d.dusun} className="mb-4">
      <div className="flex justify-between text-sm font-bold"><span>{d.dusun}</span><span>{d.lunas}/{d.total} · {p}%</span></div>
-     <div className="h-3 bg-slate-200 rounded-full overflow-hidden mt-1"><div className="h-full bg-emerald-700" style={{width:p+'%'}}/></div>
+     <div className="h-3 bg-slate-200 rounded-full overflow-hidden mt-1"><div className="h-full bg-[#166534]" style={{width:p+'%'}}/></div>
      <div className="text-xs text-slate-600 mt-1">Sisa {rp(d.sisa)}</div></div>})}
     {!perDusun.length&&<p className="text-slate-600">Belum ada data.</p>}</section>
-   <section className="card p-5"><div className="flex justify-between mb-4"><h2 className="font-black text-lg">Pembayaran Terakhir</h2>
-    <span className="flex gap-3"><Link className="text-emerald-700 font-bold" href="/riwayat">Riwayat →</Link>
-    <Link className="text-emerald-700 font-bold" href="/data-pajak">Data Pajak →</Link></span></div>
+   <section className="card p-5"><div className="flex justify-between mb-4"><h2 className="font-extrabold text-lg">Pembayaran Terakhir</h2>
+    <span className="flex gap-3"><Link className="text-emerald-800 font-semibold" href="/riwayat">Riwayat</Link>
+    <Link className="text-emerald-800 font-semibold" href="/data-pajak">Data Pajak</Link></span></div>
     <div className="space-y-3">{ledgerRows.map(l=><div key={l.id} className="flex justify-between gap-3 border-b border-slate-100 pb-3">
      <div className="min-w-0"><b className="break-words">{l.nama_wp}</b><div className="text-xs text-slate-500 break-all">{l.nop} · {l.actor?.name||'Sistem'} · {l.source}</div></div>
-     <div className="text-right shrink-0">{statusBadge(l.to_status)}<div className="font-black mt-1">{rp(l.amount_after)}</div></div></div>)}
+     <div className="text-right shrink-0">{statusBadge(l.to_status)}<div className="font-extrabold mt-1">{rp(l.amount_after)}</div></div></div>)}
     {!ledgerRows.length&&<p className="text-slate-500">Belum ada catatan pembayaran.</p>}</div></section>
    <WilayahSection title="Realisasi per RT" rows={rtRows} labelKey="rt" prefix="RT "/>
    <WilayahSection title="Realisasi per RW" rows={rwRows} labelKey="rw" prefix="RW "/>

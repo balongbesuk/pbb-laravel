@@ -9,7 +9,7 @@ import { useMemo, useState } from 'react'
 //   Baris: { dusun|rt|rw|blok|label|name, total, lunas, belum, target,
 //            terbayar, sisa, terpetakan|mapped|bidang (opsional) }
 //   tahun, filters: { tahun, dusun } opsional.
-//   exportUrls / exports: { excel, pdf, gpx, geojson, csv } — bila tidak
+//   exportUrls / exports: { excel, pdf, gpx, geojson, csv }; bila tidak
 //   dikirim dipakai route bawaan di bawah (dengan ?tahun= bila ada).
 const DIMS = [
   ['dusun', 'Dusun', ['perDusun', 'dusun']],
@@ -57,10 +57,10 @@ export default function GisReport(props) {
   return <Layout title={`Laporan GIS${tahun ? ' ' + tahun : ''}`}><Head title="Laporan GIS" />
     <div className="card p-5 mb-5 flex flex-wrap items-center gap-3">
       <div className="mr-auto min-w-48">
-        <div className="text-xs font-black uppercase tracking-widest text-slate-500">Realisasi bidang terpetakan</div>
-        <div className="text-3xl font-black mt-1">{persen}% <span className="text-base text-slate-500 font-bold">
+        <div className="text-xs font-bold uppercase tracking-wide text-slate-600">Realisasi bidang terpetakan</div>
+        <div className="text-3xl font-extrabold mt-1">{persen}% <span className="text-base text-slate-600 font-bold">
           ({totals.lunas}/{totals.total} WP lunas)</span></div>
-        <div className="text-sm text-slate-500 mt-1">Terbayar {rp(totals.terbayar)} dari target {rp(totals.target)} · sisa {rp(totals.sisa)}</div>
+        <div className="text-sm text-slate-600 mt-1">Terbayar {rp(totals.terbayar)} dari target {rp(totals.target)} · sisa {rp(totals.sisa)}</div>
       </div>
       <Link href="/peta" className="btn btn-light">Buka Peta GIS</Link>
       {exports_.map(([label, href]) => <a key={label} className="btn btn-green" href={href}>{label}</a>)}
@@ -69,7 +69,7 @@ export default function GisReport(props) {
     <div className="flex flex-wrap gap-2 mb-4" role="tablist" aria-label="Kelompok laporan GIS">
       {DIMS.map(([k, label]) => <button key={k} role="tab" aria-selected={dim === k} onClick={() => setDim(k)}
         className={`min-h-11 px-4 py-1.5 rounded-full text-sm font-bold border transition ${dim === k
-          ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-300'}`}>
+          ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-slate-600 border-slate-400'}`}>
         Per {label}{data[k].length ? ` (${data[k].length})` : ''}</button>)}
     </div>
 
@@ -89,22 +89,22 @@ export default function GisReport(props) {
           <td className="min-w-36"><div className="flex items-center gap-2">
             <div className="h-2.5 flex-1 bg-slate-200 rounded-full overflow-hidden" role="progressbar"
               aria-valuenow={p} aria-valuemin="0" aria-valuemax="100" aria-label={`Realisasi ${labelOf(r, dim)}`}>
-              <div className="h-full bg-gradient-to-r from-emerald-600 to-emerald-400" style={{ width: p + '%' }} /></div>
+              <div className="h-full bg-emerald-700" style={{ width: p + '%' }} /></div>
             <span className="text-sm font-bold w-11 text-right">{p}%</span></div></td>
           <td className="whitespace-nowrap">{rp(r.target)}</td>
           <td className="whitespace-nowrap">{rp(r.terbayar)}</td>
-          <td className="whitespace-nowrap font-bold text-rose-600">{rp(r.sisa)}</td>
+          <td className="whitespace-nowrap font-bold text-rose-700">{rp(r.sisa)}</td>
         </tr>
       })}
       {!rows.length && <tr><td colSpan={hasMapped ? 9 : 8} className="text-center py-10 text-slate-500">
         Belum ada statistik per {DIMS.find(([k]) => k === dim)[1]}.</td></tr>}
     </tbody>
-    {!!rows.length && <tfoot><tr className="font-black bg-slate-50">
+    {!!rows.length && <tfoot><tr className="font-extrabold bg-slate-50">
       <td>Total</td><td>{totals.total}</td>{hasMapped && <td>{totals.terpetakan}</td>}
       <td>{totals.lunas}</td><td>{totals.belum}</td><td>{persen}%</td>
       <td className="whitespace-nowrap">{rp(totals.target)}</td>
       <td className="whitespace-nowrap">{rp(totals.terbayar)}</td>
-      <td className="whitespace-nowrap text-rose-600">{rp(totals.sisa)}</td></tr></tfoot>}
+      <td className="whitespace-nowrap text-rose-700">{rp(totals.sisa)}</td></tr></tfoot>}
     </table></div>
     <p className="text-sm text-slate-500 mt-3">Export GPX/GeoJSON berisi poligon bidang untuk dibuka di aplikasi peta/GPS.
       Data per RT/RW/blok mengikuti isian wilayah pada data pajak dan poligon.</p>

@@ -34,13 +34,13 @@ function ChoiceGroup({label,options,value,onChange,cols='grid-cols-2 sm:grid-col
 }
 
 function Steps({labels,step,skipped}){
-  return <ol aria-label="Langkah pengisian" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-slate-100 px-4 py-3">
+  return <ol aria-label="Langkah pengisian" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-slate-100 px-4 py-3">
     {labels.map((label,i)=>{
       const n=i+1, done=step>n, active=step===n, skip=skipped===n
       return <li key={label} className="flex items-center gap-2" aria-current={active?'step':undefined}>
-        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-black ${active?'bg-[#0A192F] text-white':done&&!skip?'bg-emerald-700 text-white':'bg-slate-300 text-slate-700'}`}>
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${active?'bg-[#14532d] text-white':done&&!skip?'bg-emerald-700 text-white':'bg-slate-300 text-slate-700'}`}>
           {done&&!skip?<Check size={16}/>:n}</span>
-        <span className={`text-xs font-black uppercase tracking-wide ${active?'text-slate-900':'text-slate-600'} ${active?'':'hidden sm:inline'}`}>
+        <span className={`text-xs font-extrabold uppercase tracking-wide ${active?'text-slate-900':'text-slate-600'} ${active?'':'hidden sm:inline'}`}>
           {label}{skip&&done?' (dilewati)':''}</span>
         {n<labels.length&&<ChevronRight size={16} className="text-slate-400" aria-hidden="true"/>}
       </li>})}
@@ -385,37 +385,37 @@ export default function Form({village: villageProp,initialType,tax=null,flash: f
   const code=flash?.submission_code
   const successType=flash?.submission_type||type
 
-  const header=<header className="mx-auto flex w-full max-w-4xl flex-wrap items-center gap-3 px-4 py-5 text-white">
+  const header=<header className="mx-auto flex w-full max-w-4xl flex-wrap items-center gap-3 px-4 py-5">
     {village.logo_url
-      ?<img src={village.logo_url} alt={`Logo Desa ${village.nama_desa||''}`} width={44} height={44} className="h-11 w-11 rounded-xl bg-white/10 object-contain p-1"/>
-      :<div className="rounded-xl bg-emerald-700 p-2"><Landmark aria-hidden="true"/></div>}
+      ?<img src={village.logo_url} alt={`Logo Desa ${village.nama_desa||''}`} width={44} height={44} className="h-11 w-11 rounded-lg bg-white object-contain p-1 border border-slate-200"/>
+      :<div className="rounded-lg bg-[#14532d] text-white p-2"><Landmark aria-hidden="true"/></div>}
     <div className="min-w-0">
-      <div className="font-black">PBB Manager</div>
-      <div className="text-xs text-blue-200">Desa {village.nama_desa}{village.kecamatan?` · ${village.kecamatan}`:''}{village.kabupaten?` · ${village.kabupaten}`:''}</div>
+      <div className="font-extrabold">PBB Manager</div>
+      <div className="text-xs text-slate-600">Desa {village.nama_desa}{village.kecamatan?` · ${village.kecamatan}`:''}{village.kabupaten?` · ${village.kabupaten}`:''}</div>
     </div>
-    <Link href="/" className="btn ml-auto bg-white text-[#0A192F]">Kembali ke Portal</Link>
+    <Link href="/" className="btn btn-light ml-auto">Kembali ke Portal</Link>
   </header>
 
   if(code&&!successDismissed){
     const enc=encodeURIComponent(code)
-    return <div className="min-h-screen bg-[#050B14]">
+    return <div className="min-h-screen bg-[#f4f6f4]">
       <Head title="Pengajuan Terkirim"/>
       {header}
       <main className="mx-auto w-full max-w-3xl px-4 pb-16">
         <section className="card p-6 text-center sm:p-8">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-800"><Check size={32}/></div>
-          <h1 className="mt-4 text-2xl font-black">Pengajuan Terkirim ke Desa</h1>
+          <h1 className="mt-4 text-2xl font-extrabold">Pengajuan Terkirim ke Desa</h1>
           {flash.success&&<p className="mt-2 text-sm text-slate-600">{flash.success}</p>}
           <p className="mt-5 text-sm font-bold text-slate-600">Kode pengajuan Anda, simpan baik-baik:</p>
-          <p className="mt-1 break-all text-4xl font-black tracking-wide text-emerald-800">{code}</p>
+          <p className="mt-1 break-all text-4xl font-extrabold tracking-wide text-emerald-800">{code}</p>
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
             <a href={`/pengajuan/${enc}/cetak`} target="_blank" rel="noopener noreferrer" className="btn btn-green"><Printer size={18}/>Cetak Dokumen</a>
             {successType!=='SPOP'&&<a href={`/pengajuan/${enc}/docx`} className="btn"><FileDown size={18}/>Unduh DOCX</a>}
             <Link href={`/pengajuan/status?code=${enc}`} className="btn btn-light"><SearchCheck size={18}/>Cek Status</Link>
             <Link href="/" className="btn btn-light">Kembali ke Portal</Link>
           </div>
-          <div className="mt-8 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-left">
-            <h2 className="font-black text-amber-900">Berkas fisik yang dibawa ke kantor desa</h2>
+          <div className="mt-8 rounded-xl border border-amber-300 bg-amber-50 p-4 text-left">
+            <h2 className="font-extrabold text-amber-900">Berkas fisik yang dibawa ke kantor desa</h2>
             <p className="mt-1 text-sm text-amber-900">Cetak dokumen di atas, tandatangani, lalu bawa bersama lampiran berikut:</p>
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-amber-950">
               {(LAMPIRAN[successType]||LAMPIRAN.BARU).map(x=><li key={x}>{x}</li>)}
@@ -430,12 +430,12 @@ export default function Form({village: villageProp,initialType,tax=null,flash: f
 
   const inputCls=id=>`input mt-1 ${error?.id===id?'border-rose-600 ring-2 ring-rose-200':''}`
 
-  return <div className="min-h-screen bg-[#050B14]">
+  return <div className="min-h-screen bg-[#f4f6f4]">
     <Head title={titles[type]}/>
     {header}
     <main className="mx-auto w-full max-w-4xl px-4 pb-16">
       <section className="card p-4 sm:p-6">
-        <h1 className="text-2xl font-black">{titles[type]}</h1>
+        <h1 className="text-2xl font-extrabold">{titles[type]}</h1>
         <p className="mt-1 text-sm text-slate-600">
           Isi formulir langkah demi langkah, periksa preview dokumen, lalu kirim ke Desa {village.nama_desa}.
           {tax?' Data objek terisi dari hasil pencarian NOP Anda.':''}
@@ -446,8 +446,8 @@ export default function Form({village: villageProp,initialType,tax=null,flash: f
             const active=t==='MUTASI'?(type==='MUTASI'||type==='PECAH'):type===t
             return <button key={t} type="button" aria-pressed={active}
               onClick={()=>switchType(t==='MUTASI'?(type==='PECAH'?'PECAH':'MUTASI'):t)}
-              className={`min-h-11 rounded-xl border px-2 py-2 text-sm font-black ${active
-                ?'border-[#0A192F] bg-[#0A192F] text-white'
+              className={`min-h-11 rounded-xl border px-2 py-2 text-sm font-extrabold ${active
+                ?'border-[#14532d] bg-[#14532d] text-white'
                 :'border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>{label}</button>})}
         </nav>
 
@@ -488,7 +488,7 @@ export default function Form({village: villageProp,initialType,tax=null,flash: f
               onChange={e=>setBaruField('nama_kades',sanitizeText(e.target.value,40))}/></Field>
         </div>}
 
-        {type==='BARU'&&step===2&&<div className="mt-6 grid gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
+        {type==='BARU'&&step===2&&<div className="mt-6 grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
           <Field id="baru-objek-nama" label="Nama Wajib Pajak (Sesuai KTP/Sertifikat) *" className="sm:col-span-2">
             <input id="baru-objek-nama" className={inputCls('baru-objek-nama')} maxLength={30} value={baru.objek_nama}
               onChange={e=>setBaruField('objek_nama',upper(e.target.value,30))}/></Field>
@@ -528,15 +528,15 @@ export default function Form({village: villageProp,initialType,tax=null,flash: f
         </div>}
 
         {(type==='MUTASI'||type==='PECAH')&&step===2&&<div className="mt-6 space-y-5">
-          <section aria-labelledby="mut-lama-judul" className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-            <h2 id="mut-lama-judul" className="font-black">Data Objek Lama</h2>
+          <section aria-labelledby="mut-lama-judul" className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <h2 id="mut-lama-judul" className="font-extrabold">Data Objek Lama</h2>
             {tax
               ?<dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
                 <div><dt className="text-xs font-bold uppercase text-slate-600">NOP</dt><dd className="font-mono font-bold">{mut.lama.nop}</dd></div>
-                <div><dt className="text-xs font-bold uppercase text-slate-600">Wajib Pajak</dt><dd className="font-black uppercase">{mut.lama.nama_wp}</dd></div>
+                <div><dt className="text-xs font-bold uppercase text-slate-600">Wajib Pajak</dt><dd className="font-extrabold uppercase">{mut.lama.nama_wp}</dd></div>
                 <div><dt className="text-xs font-bold uppercase text-slate-600">Alamat</dt><dd className="font-bold uppercase">{mut.lama.alamat}</dd></div>
                 <div><dt className="text-xs font-bold uppercase text-slate-600">Luas Tanah / Bangunan</dt>
-                  <dd className="font-black">{mut.lama.luas_tanah} m² / {mut.lama.luas_bangunan} m²</dd></div>
+                  <dd className="font-extrabold">{mut.lama.luas_tanah} m² / {mut.lama.luas_bangunan} m²</dd></div>
               </dl>
               :<div className="mt-3 grid gap-4 sm:grid-cols-2">
                 <Field id="mut-lama-nop" label="NOP Lama" hint="18 digit, atau isi - bila belum ada.">
@@ -558,13 +558,13 @@ export default function Form({village: villageProp,initialType,tax=null,flash: f
           </section>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-black">Detail Objek Baru</h2>
+            <h2 className="font-extrabold">Detail Objek Baru</h2>
             <button id="mut-tambah" type="button" className="btn btn-light" onClick={addObjek}>
               + Tambah Objek{type==='MUTASI'?' (jadi Pecah)':''}</button>
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
-            {mut.baru.map((item,i)=><fieldset key={i} className="rounded-2xl border-2 border-slate-200 bg-slate-50 p-4">
-              <legend className="rounded-full bg-[#0A192F] px-3 py-1 text-xs font-black uppercase tracking-wide text-white">
+            {mut.baru.map((item,i)=><fieldset key={i} className="rounded-xl border-2 border-slate-200 bg-slate-50 p-4">
+              <legend className="rounded-full bg-[#14532d] px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-white">
                 Objek Baru #{i+1}</legend>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field id={`mut-nop-${i}`} label="NOP Baru" hint="18 digit atau -.">
@@ -591,16 +591,16 @@ export default function Form({village: villageProp,initialType,tax=null,flash: f
             </fieldset>)}
           </div>
 
-          <div className="grid gap-4 rounded-2xl border-2 border-dashed border-slate-300 p-4 sm:grid-cols-3">
+          <div className="grid gap-4 rounded-xl border-2 border-dashed border-slate-300 p-4 sm:grid-cols-3">
             <Field id="mut-luas-seb" label="Sisa Luas Tanah (m²) *" hint="Terisi otomatis, bisa diedit.">
               <input id="mut-luas-seb" className={inputCls('mut-luas-seb')} placeholder="CONTOH: 540" value={mut.luas_sebenarnya}
                 onChange={e=>setMutField('luas_sebenarnya',upper(e.target.value,20))}/></Field>
             <Field id="mut-sisa" label="Status Sisa Tanah" hint="Terisi otomatis, bisa diedit.">
               <input id="mut-sisa" className={inputCls('mut-sisa')} placeholder="HABIS / MASIH SISA" value={mut.sisa}
                 onChange={e=>setMutField('sisa',upper(e.target.value,30))}/></Field>
-            <div className={`rounded-2xl p-4 ${luasLama>0&&totalBaru>luasLama?'border border-rose-300 bg-rose-50':'bg-emerald-50'}`}>
-              <p className="text-xs font-black uppercase text-slate-600">Validasi Total Luas Baru</p>
-              <p className={`text-2xl font-black ${luasLama>0&&totalBaru>luasLama?'text-rose-700':'text-emerald-800'}`}>{totalBaru} m²</p>
+            <div className={`rounded-xl p-4 ${luasLama>0&&totalBaru>luasLama?'border border-rose-300 bg-rose-50':'bg-emerald-50'}`}>
+              <p className="text-xs font-extrabold uppercase text-slate-600">Validasi Total Luas Baru</p>
+              <p className={`text-2xl font-extrabold ${luasLama>0&&totalBaru>luasLama?'text-rose-700':'text-emerald-800'}`}>{totalBaru} m²</p>
               <p className="text-xs font-bold text-slate-600">Sisa alokasi: {luasLama-totalBaru} m²</p>
             </div>
           </div>
@@ -661,13 +661,13 @@ export default function Form({village: villageProp,initialType,tax=null,flash: f
                 <Trash2 size={16}/> Hapus Gambar</button>}
             </div>
             {sketDataUri
-              ?<div className="mt-1 overflow-hidden rounded-2xl border-2 border-slate-200">
+              ?<div className="mt-1 overflow-hidden rounded-xl border-2 border-slate-200">
                 <img src={sketDataUri} alt="Pratinjau sket lokasi yang diunggah" className="max-h-64 w-full bg-white object-contain"/>
                 <label htmlFor="spop-sket" className="btn btn-light m-3 cursor-pointer"><Upload size={16}/> Ganti Gambar</label>
               </div>
-              :<label htmlFor="spop-sket" className="mt-1 flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-4 text-center hover:border-emerald-700">
+              :<label htmlFor="spop-sket" className="mt-1 flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-4 text-center hover:border-emerald-700">
                 <Upload className="text-emerald-800" aria-hidden="true"/>
-                <span className="text-sm font-black uppercase tracking-wide">Klik untuk unggah denah</span>
+                <span className="text-sm font-extrabold uppercase tracking-wide">Klik untuk unggah denah</span>
                 <span className="text-xs text-slate-600">PNG, JPG atau WEBP (Maks. 2MB)</span>
               </label>}
             <input key={sketKey} id="spop-sket" type="file" accept="image/*" className="sr-only" onChange={onSket}/>
@@ -772,10 +772,10 @@ export default function Form({village: villageProp,initialType,tax=null,flash: f
 
         {/* ---------- Preview ---------- */}
         {isPreview&&<div className="mt-6 space-y-4">
-          <div className="flex items-start gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4">
+          <div className="flex items-start gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-4">
             <Check className="mt-0.5 shrink-0 text-emerald-800" aria-hidden="true"/>
             <div>
-              <p className="font-black uppercase tracking-wide text-emerald-900">
+              <p className="font-extrabold uppercase tracking-wide text-emerald-900">
                 {type==='SPOP'?'Preview SPOP / LSPOP':'Dokumen pengajuan tergenerate'}</p>
               <p className="text-sm text-emerald-900">
                 Periksa dokumen di bawah. Cetak untuk dibawa ke kantor desa, lalu tekan Kirim ke Desa agar pengajuan tercatat.</p>
@@ -783,18 +783,18 @@ export default function Form({village: villageProp,initialType,tax=null,flash: f
           </div>
           {previewError&&<div role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-3 font-semibold text-rose-800">
             {previewError} <button type="button" className="action-link text-rose-800 underline" onClick={fetchPreview}>Coba lagi</button></div>}
-          <div className="overflow-hidden rounded-2xl border-2 border-slate-300 bg-white">
+          <div className="overflow-hidden rounded-xl border-2 border-slate-300 bg-white">
             {previewLoading
               ?<div className="flex h-[60vh] flex-col items-center justify-center gap-3" role="status">
                 <span className="h-10 w-10 animate-spin rounded-full border-4 border-slate-300 border-t-emerald-800" aria-hidden="true"/>
-                <p className="text-sm font-black uppercase tracking-wide text-slate-600">Menyusun dokumen...</p></div>
+                <p className="text-sm font-extrabold uppercase tracking-wide text-slate-600">Menyusun dokumen...</p></div>
               :previewHtml
                 ?<iframe title={type==='SPOP'?'Preview SPOP':'Preview dokumen pengajuan'} srcDoc={previewHtml} className="h-[65vh] w-full border-none bg-white"/>
                 :<div className="flex h-[40vh] items-center justify-center p-6 text-center text-sm font-semibold text-slate-600">
                   Preview belum tersedia. Tekan Coba lagi di atas, atau tetap kirim pengajuan ke desa.</div>}
           </div>
           {(type==='MUTASI'||type==='PECAH')&&
-            <p className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+            <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
               Catatan: format dokumen mengikuti standar pengajuan mutasi SPPT PBB Bapenda setempat.
               Gunakan kertas Folio/F4 atau A4 dengan margin yang sesuai saat mencetak.</p>}
         </div>}
@@ -826,7 +826,7 @@ export default function Form({village: villageProp,initialType,tax=null,flash: f
       <div className="card w-full max-w-md p-6 text-center">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-100 text-rose-700">
           <TriangleAlert size={32} aria-hidden="true"/></div>
-        <h2 id="peringatan-luas" className="mt-4 text-xl font-black uppercase">Peringatan Luas Tanah!</h2>
+        <h2 id="peringatan-luas" className="mt-4 text-xl font-extrabold uppercase">Peringatan Luas Tanah!</h2>
         <p className="mt-2 text-sm text-slate-700">
           Total luas tanah baru (<b className="text-rose-700">{totalBaru} m²</b>) melebihi luas di sistem
           (<b> {luasLama} m²</b>). Apakah Anda yakin ingin melanjutkan dengan data ini?</p>

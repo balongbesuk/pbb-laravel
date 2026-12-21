@@ -5,7 +5,7 @@ import { useState } from 'react'
 // Riwayat pembayaran (payment ledger).
 // Kontrak props yang diharapkan dari backend:
 //   ledger  : paginator Laravel { data: [...], links: [...], total, from, to,
-//             current_page, last_page } — array polos juga diterima.
+//             current_page, last_page }; array polos juga diterima.
 //             Baris: id, nama_wp, nop, tahun, from_status, to_status,
 //             amount_before, amount_after, sisa_before, sisa_after,
 //             tanggal_bayar, tempat_bayar, source, actor:{name}, created_at.
@@ -46,7 +46,7 @@ export default function History({ ledger, filters = {}, summary, tahun }) {
         ['Total Terbayar', rp(summary.terbayar ?? summary.total_terbayar)],
         ['Lunas', summary.lunas ?? '-'], ['Belum Lunas', summary.belum ?? '-']].map(([k, v]) =>
         <div key={k} className="card p-4"><div className="text-xs uppercase tracking-wide text-slate-500 font-bold">{k}</div>
-          <div className="text-lg sm:text-xl font-black mt-1 break-words">{v}</div></div>)}
+          <div className="text-lg sm:text-xl font-extrabold mt-1 break-words">{v}</div></div>)}
     </div>}
     <form onSubmit={apply} className="card p-4 mb-4 flex flex-wrap gap-3 items-end">
       <label className="text-sm font-semibold flex-1 min-w-48">Cari nama / NOP
@@ -79,10 +79,10 @@ export default function History({ ledger, filters = {}, summary, tahun }) {
           <td><b className="break-words">{l.nama_wp || '-'}</b>
             <div className="text-xs text-slate-500 break-all">{l.nop || '-'}{l.tahun ? ` · ${l.tahun}` : ''}</div></td>
           <td><div className="flex items-center gap-1.5 flex-wrap">
-            {l.from_status ? statusBadge(l.from_status) : <span className="text-slate-400 text-xs">baru</span>}
-            <span aria-hidden="true" className="text-slate-400">→</span>{statusBadge(l.to_status)}</div></td>
+            {l.from_status ? statusBadge(l.from_status) : <span className="text-slate-600 text-xs">baru</span>}
+            <span aria-hidden="true" className="text-slate-600">→</span>{statusBadge(l.to_status)}</div></td>
           <td className="whitespace-nowrap"><b>{rp(l.amount_after)}</b>
-            {delta !== 0 && <div className={`text-xs font-bold ${delta > 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+            {delta !== 0 && <div className={`text-xs font-bold ${delta > 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
               {delta > 0 ? '+' : '−'}{rp(Math.abs(delta))}</div>}</td>
           <td className="whitespace-nowrap">{rp(l.sisa_after)}
             {Number(l.sisa_before || 0) !== Number(l.sisa_after || 0) &&

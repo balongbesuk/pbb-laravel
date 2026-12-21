@@ -171,7 +171,7 @@ export function NextLayerPanel({ layers, digitize = null, onZoom = null }) {
       {ADMIN_LAYERS.map(([key, label, full], i) => <button key={key} onClick={() => toggle(key)}
         aria-pressed={show[key]} title={`Toggle ${full}`} aria-label={`Toggle ${full}`}
         className={`${btnBase} ${show[key] ? 'bg-blue-600 text-white' : 'hover:bg-slate-50 text-slate-600'} ${i !== 3 ? (show[key] ? 'border-b border-blue-500/20' : 'border-b border-slate-100') : ''}`}>
-        <span className="text-xs font-black tracking-wide">{label}</span>
+        <span className="text-xs font-extrabold tracking-wide">{label}</span>
       </button>)}
     </div>
     <button onClick={() => toggle('blok')} aria-pressed={show.blok}
@@ -182,7 +182,7 @@ export function NextLayerPanel({ layers, digitize = null, onZoom = null }) {
     {!isPublic && <button onClick={() => toggle('wp')} aria-pressed={show.wp}
       title="Toggle Peta Bidang WP" aria-label="Toggle Peta Bidang WP"
       className={`${btnBase} rounded-xl shadow-sm mt-1 ${show.wp ? 'bg-indigo-600 text-white' : btnOff}`}>
-      <span className="text-xs font-black tracking-wide uppercase">WP</span>
+      <span className="text-xs font-extrabold tracking-wide uppercase">WP</span>
     </button>}
     {!isPublic && show.wp && digitize && <button onClick={digitize.onToggle} aria-pressed={digitize.active}
       title={digitize.active ? 'Keluar Mode Digitasi' : 'Mode Digitasi: Tambah Bidang'}
