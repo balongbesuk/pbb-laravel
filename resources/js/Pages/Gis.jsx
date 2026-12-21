@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import 'leaflet/dist/leaflet.css'
 import { addBaseTileLayer, addSatelliteTileLayer } from '../baseTileLayer'
 import { useNextLayers, NextLayerPanel, NextMapLegend, buildRegionLayers } from '../MapLayerControl'
+import RegionUnpaidDialog from '../RegionUnpaidDialog'
 
 const COLORS = { LUNAS: '#10b981', BELUM_LUNAS: '#ef4444' }
 const BORDERS = { LUNAS: '#34d399', BELUM_LUNAS: '#f87171' }
@@ -37,6 +38,7 @@ export default function Gis() {
   const f = useForm({ file: null })
   const [features, setFeatures] = useState([])
   const [region, setRegion] = useState(null)
+  const [detail, setDetail] = useState(null) // wilayah/blok untuk daftar WP belum bayar
   const [wpLoaded, setWpLoaded] = useState(false)
   const regionRef = useRef(null)
   const layers = useNextLayers({ onWpOff: () => {
@@ -70,10 +72,9 @@ export default function Gis() {
     const L = leafletRef.current, map = mapObjRef.current
     if (!L || !map || !region) return
     regionRef.current?.remove()
-    const detailHref = p => '/data-pajak?status=BELUM_LUNAS'
-      + (p.dusun ? `&dusun=${encodeURIComponent(p.dusun)}` : '')
     const group = buildRegionLayers(L, region.geojson, region.stats || {}, show,
-      { detailHref, isMobile: window.innerWidth < 768 })
+      { isMobile: window.innerWidth < 768,
+        onDetail: d => setDetail({ ...d, tahun: region.tahun }) })
     group.addTo(map); regionRef.current = group
     if (!regionRef.current._fitted) {
       regionRef.current._fitted = true
@@ -310,6 +311,7 @@ export default function Gis() {
           digitize={isAdmin ? { active: digitizing, onToggle: () => digitizing ? cancelDigitize() : startDigitize() } : null} />
         <NextMapLegend />
       </div>
+      {detail && <RegionUnpaidDialog region={detail} endpoint="/api-peta/belum-bayar-petugas" onClose={() => setDetail(null)} />}
       <p className="text-sm text-slate-600 mt-3">DS Desa · DN Dusun · RW · RT · ikon peta = Blok PBB · WP = bidang per wajib pajak (petugas saja). Peta dasar OpenStreetMap, satelit Esri World Imagery.</p>
       {isAdmin && <form onSubmit={e => { e.preventDefault(); f.post('/peta/upload') }} className="flex gap-3 flex-wrap mt-3">
         <input type="file" accept=".json,.geojson" onChange={e => f.setData('file', e.target.files[0])} />

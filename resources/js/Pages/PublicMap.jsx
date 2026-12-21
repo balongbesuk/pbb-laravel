@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import 'leaflet/dist/leaflet.css'
 import { addBaseTileLayer, addSatelliteTileLayer } from '../baseTileLayer'
 import { useNextLayers, NextLayerPanel, NextMapLegend, buildRegionLayers } from '../MapLayerControl'
+import RegionUnpaidDialog from '../RegionUnpaidDialog'
 
 // Peta publik persis PBB Next.js: layer batas Desa/Dusun/RW/RT/Blok heatmap
 // % lunas. Bidang WP tidak ditampilkan ke publik.
@@ -10,6 +11,7 @@ export default function PublicMap() {
   const baseRef = useRef(null), satRef = useRef(null), regionRef = useRef(null)
   const [info, setInfo] = useState('Memuat Peta Desa…')
   const [region, setRegion] = useState(null) // {geojson, stats, tahun}
+  const [detail, setDetail] = useState(null) // wilayah/blok untuk daftar WP belum bayar
   const layers = useNextLayers({ isPublic: true })
   const { show } = layers
 
@@ -26,7 +28,7 @@ export default function PublicMap() {
         setRegion(data)
         layers.enablePresent(data.geojson?.features)
         const n = data.geojson?.features?.length || 0
-        setInfo(n ? `Heatmap pembayaran PBB per wilayah tahun ${data.tahun}. Klik wilayah untuk melihat persentase lunas.`
+        setInfo(n ? `Heatmap pembayaran PBB per wilayah tahun ${data.tahun}. Klik wilayah untuk melihat persentase lunas dan detail WP belum bayar (tersensor).`
           : 'Batas wilayah belum terkonfigurasi.')
       })
       .catch(() => setInfo('Peta publik belum tersedia.'))
@@ -39,7 +41,8 @@ export default function PublicMap() {
     if (!L || !map || !region) return
     regionRef.current?.remove()
     const group = buildRegionLayers(L, region.geojson, region.stats || {}, show,
-      { isMobile: window.innerWidth < 768 })
+      { isMobile: window.innerWidth < 768,
+        onDetail: d => setDetail({ ...d, tahun: region.tahun }) })
     group.addTo(map); regionRef.current = group
     if (!regionRef.current._fitted) {
       regionRef.current._fitted = true
@@ -72,6 +75,7 @@ export default function PublicMap() {
       <NextLayerPanel layers={layers} onZoom={d => d > 0 ? mapObjRef.current?.zoomIn() : mapObjRef.current?.zoomOut()} />
       <NextMapLegend />
     </div>
+    {detail && <RegionUnpaidDialog region={detail} endpoint="/api-peta/belum-bayar" onClose={() => setDetail(null)} />}
     <p className="text-xs text-blue-200/60 mt-3">DS Desa · DN Dusun · RW · RT · ikon peta = Blok PBB. Warna wilayah menunjukkan persentase pelunasan.</p>
   </section>
 }

@@ -111,4 +111,46 @@ class PublicMapTest extends TestCase {
   for($i=0;$i<30;$i++) $this->getJson('/api-peta/publik')->assertOk();
   $this->getJson('/api-peta/publik')->assertStatus(429);
  }
+ public function test_region_unpaid_detail_public_masked_officer_full(): void {
+  // Klik wilayah/blok -> daftar WP belum bayar seperti Next.js.
+  TaxData::create(['nop'=>'35.17.040.019.007-0095.0','nama_wp'=>'Siti Aminah','alamat_objek'=>'Jl Uji 2',
+   'ketetapan'=>50000,'sisa_tagihan'=>50000,'tahun'=>2026,'dusun'=>'Krajan','rt'=>'01','rw'=>'02','payment_status'=>'BELUM_LUNAS']);
+  TaxData::create(['nop'=>'35.17.040.019.006-0096.0','nama_wp'=>'Joko Lunas','alamat_objek'=>'Jl Uji 3',
+   'ketetapan'=>60000,'sisa_tagihan'=>0,'tahun'=>2026,'dusun'=>'Krajan','rt'=>'01','rw'=>'02','payment_status'=>'LUNAS']);
+  // Publik: tersensor, nominal disembunyikan saklar, hanya belum lunas.
+  $r=$this->getJson('/api-peta/belum-bayar?type=RT&rt=1&rw=2&tahun=2026')->assertOk()
+   ->assertJsonPath('totalCount',2)->assertJsonPath('totalPiutang',null)
+   ->assertJsonPath('data.0.nama_wp','Budi S.')
+   ->assertJsonPath('data.0.nop','35.17.040.019.006-XXXX.X')
+   ->assertJsonPath('data.0.ketetapan',null)->assertJsonPath('officer',false);
+  foreach(['Santoso','Rahasia','0093','Joko'] as $secret)
+   $this->assertStringNotContainsString($secret,$r->getContent());
+  // Blok dari segmen NOP.
+  $this->getJson('/api-peta/belum-bayar?type=BLOK&blok=007&tahun=2026')->assertOk()
+   ->assertJsonPath('totalCount',1)->assertJsonPath('data.0.nama_wp','Siti A.');
+  // Nominal publik mengikuti saklar.
+  $this->cfg->update(['show_nominal_pajak'=>true]);
+  $this->getJson('/api-peta/belum-bayar?type=DUSUN&dusun=Krajan&tahun=2026')->assertOk()
+   ->assertJsonPath('totalPiutang',150000)->assertJsonPath('data.0.ketetapan',100000);
+  // Saklar GIS publik mati -> publik ditolak.
+  $this->cfg->update(['enable_public_gis'=>false]);
+  $this->getJson('/api-peta/belum-bayar?type=DESA&tahun=2026')->assertForbidden();
+  // Petugas: data lengkap.
+  $this->actingAs(User::first())->getJson('/api-peta/belum-bayar-petugas?type=RW&rw=2&tahun=2026')
+   ->assertOk()->assertJsonPath('officer',true)->assertJsonPath('totalCount',2)
+   ->assertJsonPath('data.0.nama_wp','Budi Santoso')
+   ->assertJsonPath('data.0.nop','35.17.040.019.006-0093.0')
+   ->assertJsonPath('data.0.alamat_objek','Jl Rahasia 1')
+   ->assertJsonPath('data.0.ketetapan',100000);
+  // PENGGUNA ditolak.
+  $pengguna=User::create(['name'=>'Warga','username'=>'warga','password'=>'password12345','role'=>'PENGGUNA','must_change_password'=>false]);
+  $this->actingAs($pengguna)->getJson('/api-peta/belum-bayar-petugas?type=DESA&tahun=2026')->assertForbidden();
+  // UI: tombol detail di popup + dialog di kedua peta.
+  $this->assertStringContainsString('Detail WP Belum Bayar',file_get_contents(resource_path('js/MapLayerControl.jsx')));
+  foreach(['js/Pages/PublicMap.jsx'=>'/api-peta/belum-bayar','js/Pages/Gis.jsx'=>'/api-peta/belum-bayar-petugas'] as $page=>$endpoint){
+   $src=file_get_contents(resource_path($page));
+   $this->assertStringContainsString('RegionUnpaidDialog',$src);
+   $this->assertStringContainsString($endpoint,$src);
+  }
+ }
 }

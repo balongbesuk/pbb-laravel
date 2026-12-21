@@ -88,7 +88,7 @@ export function regionStyle(feature, show, stats) {
   }
 }
 
-function regionPopup(p, stats, detailHref) {
+function regionPopup(p, stats, onDetail) {
   const s = stats[statsKey(p)] || { total: 0, lunas: 0, percentage: 0 }
   const color = s.percentage >= 90 ? '#10b981' : s.percentage >= 75 ? '#84cc16' : s.percentage >= 50 ? '#eab308' : '#ef4444'
   return `<div style="min-width:180px;font-family:sans-serif">`
@@ -103,13 +103,14 @@ function regionPopup(p, stats, detailHref) {
     + `<div style="width:${s.percentage}%;height:100%;background:${color};border-radius:10px"></div></div>`
     + `<div style="display:flex;justify-content:space-between;font-size:10px;font-weight:600;color:#64748b">`
     + `<span>${s.lunas} Terbayar</span><span>${s.total} Objek</span></div></div>`
-    + (detailHref ? `<a href="${esc(detailHref(p))}" style="display:block;text-align:center;margin-top:8px;background:#2563eb;color:#fff;border-radius:8px;padding:8px;font-weight:700;font-size:10px;text-decoration:none">Detail WP Belum Bayar</a>` : '')
+    + (onDetail ? `<button type="button" class="detail-wp-btn" style="display:block;width:100%;text-align:center;margin-top:8px;background:#2563eb;color:#fff;border:0;border-radius:8px;padding:10px 8px;font-weight:700;font-size:11px;cursor:pointer">Detail WP Belum Bayar</button>` : '')
     + `</div>`
 }
 
 // Bangun layer wilayah Leaflet sesuai state; kembalikan L.layerGroup baru
-// (pemanggil membuang group lama). detailHref hanya untuk petugas.
-export function buildRegionLayers(L, geo, stats, show, { detailHref = null, isMobile = false } = {}) {
+// (pemanggil membuang group lama). onDetail membuka daftar WP belum bayar
+// wilayah/blok itu (petugas lengkap, publik tersensor dari server).
+export function buildRegionLayers(L, geo, stats, show, { onDetail = null, isMobile = false } = {}) {
   const group = L.layerGroup()
   for (const key of RENDER_ORDER) {
     if (!show[key]) continue
@@ -119,9 +120,16 @@ export function buildRegionLayers(L, geo, stats, show, { detailHref = null, isMo
       style: f => regionStyle(f, show, stats),
       onEachFeature: (feature, lyr) => {
         const p = feature.properties || {}
-        const html = regionPopup(p, stats, detailHref)
+        const html = regionPopup(p, stats, onDetail)
         if (!isMobile) lyr.bindTooltip(html, { sticky: true })
         lyr.bindPopup(html, { closeButton: false, minWidth: isMobile ? 220 : 250 })
+        lyr.on('popupopen', e => {
+          const btn = e.popup.getElement()?.querySelector('.detail-wp-btn')
+          if (btn && onDetail) btn.onclick = () => { lyr.closePopup(); onDetail({
+            type: p.regionType, rt: p.rt || '', rw: p.rw || '',
+            dusun: p.dusun || '', blok: p.blok || '', title: regionTitle(p),
+          }) }
+        })
         lyr.on({
           mouseover: e => { if (lyr.options.interactive) e.target.setStyle({ fillOpacity: 0.9, weight: 2 }) },
           mouseout: e => { if (lyr.options.interactive) e.target.setStyle({ fillOpacity: 0.7, weight: 1 }) },

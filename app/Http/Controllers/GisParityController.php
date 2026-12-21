@@ -86,4 +86,64 @@ class GisParityController extends Controller {
   return response()->json(['tahun'=>$tahun,'geojson'=>$geo,'stats'=>$this->regionStats($tahun)],
    200,['Cache-Control'=>'no-store']);
  }
+ // Detail WP belum bayar per wilayah/blok, seperti /api/region-unpaid Next.js:
+ // klik wilayah -> daftar BELUM_LUNAS (20/halaman, urut ketetapan terbesar,
+ // cari nama/NOP). Petugas (ADMIN/PENARIK) data lengkap; publik nama+NOP
+ // tersensor, alamat hanya dusun/RT/RW, nominal ikut saklar show_nominal_pajak.
+ public function regionUnpaid(Request $r){
+  $cfg=VillageConfig::current();
+  $user=$r->user();
+  $officer=$user && in_array($user->role,['ADMIN','PENARIK'],true);
+  if($user) abort_unless($officer,403);
+  else abort_unless($cfg->enable_public_gis,403);
+  $tahun=(int)$r->integer('tahun',$cfg->tahun_pajak);
+  $type=strtoupper((string)$r->query('type','DESA'));
+  $page=max(1,(int)$r->integer('page',1));
+  $limit=min(20,max(1,(int)$r->integer('limit',20)));
+  $q=TaxData::where('tahun',$tahun)->where('payment_status','BELUM_LUNAS');
+  if($type==='RT' && $r->query('rt')!==null && $r->query('rw')!==null)
+   $q->whereRaw('cast(rt as integer)=? and cast(rw as integer)=?',[(int)$r->query('rt'),(int)$r->query('rw')]);
+  elseif($type==='RW' && $r->query('rw')!==null)
+   $q->whereRaw('cast(rw as integer)=?',[(int)$r->query('rw')]);
+  elseif($type==='DUSUN' && $r->query('dusun'))
+   $q->where('dusun','like','%'.str_replace(['%','_'],['\\%','\\_'],(string)$r->query('dusun')).'%');
+  elseif($type==='BLOK' && $r->query('blok'))
+   // Blok = 3 digit segmen NOP sebelum tanda '-', sama seperti Next.js.
+   $q->whereRaw("substr(nop,instr(nop,'-')-3,3)=?",[str_pad((string)$r->query('blok'),3,'0',STR_PAD_LEFT)]);
+  $search=trim((string)$r->query('search',''));
+  if($search!==''){
+   $digits=preg_replace('/\D/','',$search);
+   $like='%'.str_replace(['%','_'],['\\%','\\_'],$search).'%';
+   $q->where(function($x) use($like,$digits){
+    $x->where('nama_wp','like',$like);
+    if(strlen($digits)>=3) $x->orWhereRaw("replace(replace(nop,'.',''),'-','') like ?",['%'.$digits.'%']);
+   });
+  }
+  $totalCount=(clone $q)->count();
+  $showNominal=$officer || (bool)$cfg->show_nominal_pajak;
+  $totalPiutang=$showNominal?(float)(clone $q)->sum('ketetapan'):0;
+  $rows=$q->orderByDesc('ketetapan')->forPage($page,$limit)
+   ->get(['id','nop','nama_wp','ketetapan','sisa_tagihan','alamat_objek','rt','rw','dusun']);
+  $maskName=function($n){$a=preg_split('/\s+/',trim((string)$n),-1,PREG_SPLIT_NO_EMPTY);
+   return ($a[0]??'').(count($a)>1?' '.implode(' ',array_map(fn($x)=>mb_substr($x,0,1).'.',array_slice($a,1))):'');};
+  $maskNop=function($nop){$d=preg_replace('/\D/','',(string)$nop);
+   return strlen($d)===18
+    ? substr($d,0,2).'.'.substr($d,2,2).'.'.substr($d,4,3).'.'.substr($d,7,3).'.'.substr($d,10,3).'-XXXX.X'
+    : substr((string)$nop,0,max(0,strlen((string)$nop)-5)).'XXXXX';};
+  $data=$rows->map(fn($t)=>$officer ? [
+    'id'=>$t->id,'nop'=>$t->nop,'nama_wp'=>$t->nama_wp,'ketetapan'=>(float)$t->ketetapan,
+    'sisa_tagihan'=>(float)$t->sisa_tagihan,'alamat_objek'=>$t->alamat_objek,
+    'rt'=>$t->rt,'rw'=>$t->rw,'dusun'=>$t->dusun,
+   ] : [
+    'id'=>$t->id,'nop'=>$maskNop($t->nop),'nama_wp'=>$maskName($t->nama_wp),
+    'ketetapan'=>$showNominal?(float)$t->ketetapan:null,
+    'sisa_tagihan'=>$showNominal?(float)$t->sisa_tagihan:null,
+    'alamat_objek'=>trim(implode(' ',array_filter([$t->dusun,$t->rt?"RT {$t->rt}":null,$t->rw?"RW {$t->rw}":null]))),
+    'rt'=>$t->rt,'rw'=>$t->rw,'dusun'=>$t->dusun,
+   ])->values();
+  return response()->json([
+   'data'=>$data,'totalPiutang'=>$showNominal?$totalPiutang:null,'totalCount'=>$totalCount,
+   'page'=>$page,'hasMore'=>($page*$limit)<$totalCount,'officer'=>$officer,'tahun'=>$tahun,
+  ],200,['Cache-Control'=>'no-store']);
+ }
 }
