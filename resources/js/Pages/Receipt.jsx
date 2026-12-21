@@ -2,7 +2,7 @@ import { Head } from '@inertiajs/react'
 import { rp } from '../Layout'
 export default function Receipt({tax,config,hasEsppt}){
  return <div className="min-h-screen bg-slate-200 p-4"><Head title="Kwitansi"/>
- <div className="no-print max-w-md mx-auto mb-4 flex gap-2"><button className="btn btn-green flex-1" onClick={()=>window.print()}>Cetak</button>
+ <div className="no-print max-w-md mx-auto mb-4 flex flex-wrap gap-2"><button className="btn btn-green flex-1" onClick={()=>window.print()}>Cetak</button>
  <a href={`/kwitansi/${tax.id}/pdf`} className="btn flex-1">Unduh PDF</a>
  {hasEsppt&&<a href={`/esppt/${tax.id}/unduh`} className="btn flex-1">Unduh E-SPPT</a>}
  <a href="/" className="btn btn-light">Portal</a></div>
@@ -22,6 +22,6 @@ export default function Receipt({tax,config,hasEsppt}){
    <div className="text-slate-500">Petugas Penarik,</div>
    <img src={`/tanda-tangan/${tax.penarik.id}`} alt="Tanda tangan petugas" className="h-16 ml-auto my-1"/>
    <div className="font-bold underline">{tax.penarik.name}</div></div>}
-  <footer className="text-center text-[11px] text-slate-500 mt-6">Dokumen ini dicetak dari PBB Manager Desa {config.nama_desa}.<br/>Simpan sebagai bukti pembayaran.</footer>
+  <footer className="text-center text-xs text-slate-500 mt-6">Dokumen ini dicetak dari PBB Manager Desa {config.nama_desa}.<br/>Simpan sebagai bukti pembayaran.</footer>
  </article></div>
 }

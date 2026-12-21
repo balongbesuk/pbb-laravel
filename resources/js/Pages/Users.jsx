@@ -12,9 +12,9 @@ export default function Users({users}){
  <tbody>{users.map(u=><tr key={u.id}><td><b>{u.name}</b>{u.must_change_password&&<div className="text-xs text-amber-600 font-bold">wajib ganti password</div>}</td>
  <td>{u.username}</td><td><span className="badge bg-[#0A192F]">{u.role}</span></td><td>{u.dusun||'-'} RT {u.rt||'-'} RW {u.rw||'-'}</td>
  <td>{u.phone_number||u.email||'-'}</td><td><div className="flex gap-1">
- <button className="btn btn-light !min-h-9 !px-3 text-sm" onClick={()=>open(u)}>Edit</button>
- <button className="btn btn-red !min-h-9 !px-3 text-sm" onClick={()=>confirm('Hapus pengguna ini?')&&router.delete('/pengguna/'+u.id)}>Hapus</button></div></td></tr>)}</tbody></table></div>
- {editing&&<div className="fixed inset-0 bg-black/60 z-50 overflow-y-auto p-4"><form onSubmit={save} className="bg-white rounded-3xl max-w-2xl mx-auto p-6 space-y-3">
+ <button className="btn btn-light !px-3 text-sm" onClick={()=>open(u)}>Edit</button>
+ <button className="btn btn-red !px-3 text-sm" onClick={()=>confirm('Hapus pengguna ini?')&&router.delete('/pengguna/'+u.id)}>Hapus</button></div></td></tr>)}{!users.length&&<tr><td colSpan="6" className="text-center py-10 text-slate-500">Belum ada pengguna.</td></tr>}</tbody></table></div>
+ {editing&&<div role="dialog" aria-modal="true" aria-label="Form pengguna" className="fixed inset-0 bg-black/60 z-50 overflow-y-auto p-4" onClick={e=>e.target===e.currentTarget&&setEditing(null)}><form onSubmit={save} className="bg-white rounded-3xl max-w-2xl mx-auto p-6 space-y-3">
   <h2 className="text-xl font-black">{editing.id?'Edit':'Tambah'} Pengguna</h2><div className="grid sm:grid-cols-2 gap-3">
   {[['name','Nama'],['username','Username'],['email','Email'],['phone_number','No HP'],['dusun','Dusun'],['rt','RT'],['rw','RW'],['password',editing.id?'Password baru (kosongkan bila tetap)':'Password min 12']].map(([k,l])=>
   <label key={k} className="text-sm font-bold">{l}<input type={k==='password'?'password':'text'} className="input mt-1" value={form.data[k]||''} onChange={e=>form.setData(k,e.target.value)} required={['name','username'].includes(k)||(!editing.id&&k==='password')}/></label>)}

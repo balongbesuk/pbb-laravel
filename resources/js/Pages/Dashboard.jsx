@@ -6,7 +6,7 @@ export default function Dashboard({stats,perDusun,ledger,tahun}){
  return <Layout title={`Dashboard PBB ${tahun}`}><Head title="Dashboard"/>
   <div className="card stat-card p-5 mb-6 bg-gradient-to-r from-[#0A192F] to-[#12325e] !border-0 text-white">
    <div className="flex flex-wrap items-end justify-between gap-3">
-    <div><div className="text-[11px] font-black uppercase tracking-widest text-emerald-300">Realisasi {tahun}</div>
+    <div><div className="text-xs font-black uppercase tracking-widest text-emerald-300">Realisasi {tahun}</div>
     <div className="text-4xl font-black mt-1">{stats.persen}%</div>
     <div className="text-sm text-blue-200/80 mt-1">{rp(stats.terbayar)} dari target {rp(stats.target)}</div></div>
     <Link href="/data-pajak" className="btn btn-green">Buka Data Pajak →</Link></div>
@@ -14,9 +14,9 @@ export default function Dashboard({stats,perDusun,ledger,tahun}){
     <div className="h-full bg-emerald-400 rounded-full transition-all" style={{width:Math.min(100,stats.persen)+'%'}}/></div></div>
   <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">{cards.map(([l,v,c,Icon,chip])=>
    <div key={l} className="card stat-card p-5"><div className="flex items-center justify-between gap-2">
-    <div className="text-[11px] font-black uppercase tracking-wider text-slate-500">{l}</div>
+    <div className="text-xs font-black uppercase tracking-wider text-slate-500">{l}</div>
     <span className={`rounded-lg p-1.5 ${chip}`}><Icon size={16}/></span></div>
-   <div className={`text-2xl font-black mt-1 break-words ${c}`}>{v}</div></div>)}</div>
+   <div className={`text-xl sm:text-2xl font-black mt-1 break-words ${c}`}>{v}</div></div>)}</div>
   <div className="grid lg:grid-cols-2 gap-6">
    <section className="card p-5"><h2 className="font-black text-lg mb-4">Realisasi per Dusun</h2>
     {perDusun.map(d=>{const p=d.total?Math.round(d.lunas/d.total*100):0;return <div key={d.dusun} className="mb-4">

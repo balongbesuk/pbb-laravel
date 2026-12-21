@@ -21,7 +21,7 @@ export default function Report({ summary, perDusun, tahun, filters, dusunList })
     </form>
     <div className="grid grid-cols-2 lg:grid-cols-6 gap-3 mb-5">
       {cards.map(([k, v]) => <div key={k} className="card p-4"><div className="text-xs uppercase tracking-wide text-slate-500 font-bold">{k}</div>
-        <div className="text-xl font-black mt-1">{v}</div></div>)}
+        <div className="text-lg sm:text-xl font-black mt-1 break-words">{v}</div></div>)}
     </div>
     <div className="card overflow-x-auto"><table className="table w-full"><thead><tr>
       <th>Dusun</th><th>Total</th><th>Lunas</th><th>Belum</th><th>Target</th><th>Terbayar</th><th>Sisa</th></tr></thead>

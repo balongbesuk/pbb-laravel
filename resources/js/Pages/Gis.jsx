@@ -101,8 +101,8 @@ export default function Gis() {
     <div className="card p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-3 mb-3">
         <p className="font-semibold mr-auto">{info}</p>
-        <form onSubmit={search} className="flex gap-2">
-          <input className="input !w-56" placeholder="Cari nama / NOP" value={query} onChange={e => setQuery(e.target.value)} />
+        <form onSubmit={search} className="flex gap-2 flex-1 sm:flex-none min-w-0">
+          <input aria-label="Cari nama atau NOP di peta" className="input flex-1 min-w-0 sm:!w-56" placeholder="Cari nama / NOP" value={query} onChange={e => setQuery(e.target.value)} />
           <button className="btn">Cari</button>
         </form>
       </div>

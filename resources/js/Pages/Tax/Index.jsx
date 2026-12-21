@@ -13,9 +13,9 @@ export default function Index({rows,filters,tahun,dusunList,penarikList}){
  const pay=(t,s)=>router.post(`/data-pajak/${t.id}/pembayaran`,{payment_status:s,pembayaran:s==='LUNAS'?Number(t.ketetapan)+Number(t.denda):0,tempat_bayar:'Petugas Desa'},{preserveScroll:true})
  return <Layout title={`Data Pajak ${tahun}`}><Head title="Data Pajak"/>
   <div className="card p-4 mb-4 flex flex-col xl:flex-row gap-3">
-   <input className="input flex-1 min-w-0 xl:min-w-64" placeholder="Cari nama, NOP, alamat…" value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>e.key==='Enter'&&apply()}/>
-   <select className="input xl:w-48" value={status} onChange={e=>setStatus(e.target.value)}><option value="">Semua status</option><option value="BELUM_LUNAS">Belum Lunas</option><option value="LUNAS">Lunas</option><option value="TIDAK_TERBIT">Tidak Terbit</option><option value="SUSPEND">Sengketa</option></select>
-   <select className="input xl:w-48" value={dusun} onChange={e=>setDusun(e.target.value)}><option value="">Semua dusun</option>{dusunList.map(d=><option key={d}>{d}</option>)}</select>
+   <input aria-label="Cari nama, NOP, atau alamat" className="input flex-1 min-w-0 xl:min-w-64" placeholder="Cari nama, NOP, alamat…" value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>e.key==='Enter'&&apply()}/>
+   <select aria-label="Filter status" className="input xl:w-48" value={status} onChange={e=>setStatus(e.target.value)}><option value="">Semua status</option><option value="BELUM_LUNAS">Belum Lunas</option><option value="LUNAS">Lunas</option><option value="TIDAK_TERBIT">Tidak Terbit</option><option value="SUSPEND">Sengketa</option></select>
+   <select aria-label="Filter dusun" className="input xl:w-48" value={dusun} onChange={e=>setDusun(e.target.value)}><option value="">Semua dusun</option>{dusunList.map(d=><option key={d}>{d}</option>)}</select>
    <button className="btn" onClick={apply}>Filter</button>
    <a className="btn btn-light" href="/data-pajak-export">Export CSV</a>
    {role==='ADMIN'&&<button className="btn btn-green" onClick={()=>open(null)}>+ Tambah</button>}
@@ -36,15 +36,15 @@ export default function Index({rows,filters,tahun,dusunList,penarikList}){
     <td>{statusBadge(t.payment_status)}{t.tanggal_bayar&&<div className="text-xs mt-1">{t.tanggal_bayar}</div>}</td>
     <td>{t.penarik?.name||'-'}</td>
     <td><div className="flex flex-nowrap gap-1">
-     {role!=='PENGGUNA'&&t.payment_status!=='LUNAS'&&<button className="btn btn-green !min-h-9 !px-3 text-sm" onClick={()=>pay(t,'LUNAS')}>Lunas</button>}
-     {role!=='PENGGUNA'&&t.payment_status==='LUNAS'&&<><button className="btn btn-light !min-h-9 !px-3 text-sm" onClick={()=>pay(t,'BELUM_LUNAS')}>Batal Lunas</button>
-     <a className="btn btn-light !min-h-9 !px-3 text-sm" href={'/kwitansi/'+t.id}>Kwitansi</a></>}
-     {role==='ADMIN'&&<><button className="btn btn-light !min-h-9 !px-3 text-sm" onClick={()=>open(t)}>Edit</button>
-     <button className="btn btn-red !min-h-9 !px-3 text-sm" onClick={()=>confirm('Hapus data ini?')&&router.delete('/data-pajak/'+t.id)}>Hapus</button></>}
+     {role!=='PENGGUNA'&&t.payment_status!=='LUNAS'&&<button className="btn btn-green !px-3 text-sm" onClick={()=>pay(t,'LUNAS')}>Lunas</button>}
+     {role!=='PENGGUNA'&&t.payment_status==='LUNAS'&&<><button className="btn btn-light !px-3 text-sm" onClick={()=>pay(t,'BELUM_LUNAS')}>Batal Lunas</button>
+     <a className="btn btn-light !px-3 text-sm" href={'/kwitansi/'+t.id}>Kwitansi</a></>}
+     {role==='ADMIN'&&<><button className="btn btn-light !px-3 text-sm" onClick={()=>open(t)}>Edit</button>
+     <button className="btn btn-red !px-3 text-sm" onClick={()=>confirm('Hapus data ini?')&&router.delete('/data-pajak/'+t.id)}>Hapus</button></>}
     </div></td></tr>)}
     {!rows.data.length&&<tr><td colSpan="8" className="text-center py-10 text-slate-500">Data tidak ditemukan.</td></tr>}</tbody></table></div>
-  <div className="flex gap-2 mt-4 flex-wrap">{rows.links.map((l,i)=><Link key={i} href={l.url||'#'} className={`btn !min-h-9 ${l.active?'btn-green':'btn-light'}`} dangerouslySetInnerHTML={{__html:l.label}}/>)}</div>
-  {editing&&<div className="fixed inset-0 bg-black/60 z-50 overflow-y-auto p-4"><form onSubmit={save} className="bg-white rounded-3xl max-w-2xl mx-auto p-6 space-y-3">
+  <div className="flex gap-2 mt-4 flex-wrap">{rows.links.map((l,i)=><Link key={i} href={l.url||'#'} className={`btn ${l.active?'btn-green':'btn-light'}`} dangerouslySetInnerHTML={{__html:l.label}}/>)}</div>
+  {editing&&<div role="dialog" aria-modal="true" aria-label="Form data pajak" className="fixed inset-0 bg-black/60 z-50 overflow-y-auto p-4" onClick={e=>e.target===e.currentTarget&&setEditing(null)}><form onSubmit={save} className="bg-white rounded-3xl max-w-2xl mx-auto p-6 space-y-3">
    <h2 className="text-xl font-black">{editing.id?'Edit':'Tambah'} Data Pajak</h2>
    <div className="grid sm:grid-cols-2 gap-3">
    {[['nop','NOP'],['nama_wp','Nama WP'],['alamat_objek','Alamat Objek'],['tahun','Tahun'],['dusun','Dusun'],['rt','RT'],['rw','RW'],['luas_tanah','Luas Tanah m²'],['luas_bangunan','Luas Bangunan m²'],['ketetapan','Ketetapan'],['denda','Denda']].map(([k,l])=>
