@@ -13,6 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // HTTPS is terminated by the local reverse proxy / Cloudflare Tunnel;
+        // trust its X-Forwarded-* headers so generated URLs stay https.
+        $middleware->trustProxies(at: '127.0.0.1');
         $middleware->web(append: [\App\Http\Middleware\HandleInertiaRequests::class,\App\Http\Middleware\SecurityHeaders::class]);
         $middleware->api(append: [\App\Http\Middleware\SecurityHeaders::class]);
         $middleware->alias(['role'=>\App\Http\Middleware\EnsureRole::class,'password.changed'=>\App\Http\Middleware\EnsurePasswordChanged::class]);

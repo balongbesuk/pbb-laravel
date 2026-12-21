@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/install',[InstallController::class,'index'])->name('install');
 Route::post('/install',[InstallController::class,'store'])->middleware('throttle:5,1')->name('install.store');
 Route::get('/', [PortalController::class,'index'])->name('portal');
+Route::redirect('/portal', '/');
 Route::post('/cek', [PortalController::class,'search'])->middleware('throttle:30,1')->name('portal.search');
 Route::post('/cek/pin', [PortalController::class,'pin'])->middleware('throttle:10,1')->name('portal.pin');
 Route::get('/kwitansi/{tax}', ReceiptController::class)->name('receipt');
