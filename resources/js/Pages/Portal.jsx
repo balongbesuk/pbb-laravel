@@ -7,13 +7,23 @@ export default function Portal({siteKey,turnstileEnabled,results,message,publicM
   const {village,errors}=usePage().props
   const form=useForm({q:'','cf-turnstile-response':''})
   const [pinFor,setPinFor]=useState(null); const pinForm=useForm({id:'',pin:'',tujuan:'kwitansi'})
-  const box=useRef(null)
+  const box=useRef(null); const widget=useRef(null)
+  const [turnstileError,setTurnstileError]=useState(false)
+  // Token Turnstile sekali pakai + kedaluwarsa ~5 menit: kosongkan dan reset
+  // widget sesudah tiap pencarian, kalau tidak pencarian kedua selalu ditolak.
+  const resetTurnstile=()=>{ form.setData('cf-turnstile-response','')
+    if(widget.current!==null) window.turnstile?.reset(widget.current) }
   useEffect(()=>{ if(!siteKey) return
     const s=document.createElement('script'); s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async=true
-    s.onload=()=>window.turnstile?.render(box.current,{sitekey:siteKey,appearance:'always',callback:t=>form.setData('cf-turnstile-response',t)})
-    document.head.appendChild(s); return ()=>s.remove()
+    s.onload=()=>{ widget.current=window.turnstile?.render(box.current,{sitekey:siteKey,appearance:'always',
+      callback:t=>{setTurnstileError(false); form.setData('cf-turnstile-response',t)},
+      'expired-callback':()=>form.setData('cf-turnstile-response',''),
+      'error-callback':()=>{setTurnstileError(true); form.setData('cf-turnstile-response','')}}) }
+    s.onerror=()=>setTurnstileError(true)
+    document.head.appendChild(s)
+    return ()=>{ if(widget.current!==null) window.turnstile?.remove(widget.current); widget.current=null; s.remove() }
   },[siteKey])
-  const submit=e=>{e.preventDefault(); form.post('/cek',{preserveScroll:true})}
+  const submit=e=>{e.preventDefault(); form.post('/cek',{preserveScroll:true,onFinish:resetTurnstile})}
   return <div className="min-h-screen bg-[#050B14] text-white">
     <Head title="Cek Status PBB"/>
     <header className="max-w-5xl mx-auto px-4 py-5 flex items-center justify-between">
@@ -29,9 +39,10 @@ export default function Portal({siteKey,turnstileEnabled,results,message,publicM
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1"><Search className="absolute left-3.5 top-3.5 text-slate-400"/>
               <input className="input pl-11 !h-12 !rounded-2xl text-slate-900" value={form.data.q} onChange={e=>form.setData('q',e.target.value)} placeholder="Misal: 35.17.118... atau NAMA ANDA" maxLength={30} required/></div>
-            <button className="btn btn-green !h-12 sm:w-32 !rounded-2xl" disabled={form.processing}>{form.processing?'Mencari…':'Cari Data'}</button>
+            <button className="btn btn-green !h-12 sm:w-32 !rounded-2xl" disabled={form.processing||(siteKey&&!form.data['cf-turnstile-response'])}>{form.processing?'Mencari…':'Cari Data'}</button>
           </div>
           {siteKey&&<div ref={box} className="flex justify-center min-h-[65px]"/>}
+          {siteKey&&turnstileError&&<p className="text-rose-400 text-sm">Verifikasi keamanan gagal dimuat. Periksa koneksi lalu muat ulang halaman.</p>}
           {errors.q&&<p className="text-rose-400 text-sm">{errors.q}</p>}
         </form>
         <div className="mt-5 flex gap-3 text-left text-xs bg-amber-50/10 border border-amber-500/30 text-amber-200 rounded-2xl p-4"><Info className="shrink-0" size={18}/>

@@ -9,7 +9,7 @@ use Inertia\Inertia;
 class PortalController extends Controller {
  public function index() {
   if (!User::exists()) return redirect()->route('install');
-  return Inertia::render('Portal',['siteKey'=>config('services.turnstile.site_key'),'turnstileEnabled'=>(bool)config('services.turnstile.secret_key'),'results'=>session('results'),'message'=>session('message'),'publicMapEnabled'=>(bool)VillageConfig::current()->enable_public_gis]);
+  return Inertia::render('Portal',['siteKey'=>config('services.turnstile.site_key'),'turnstileEnabled'=>(new Turnstile)->enabled(),'results'=>session('results'),'message'=>session('message'),'publicMapEnabled'=>(bool)VillageConfig::current()->enable_public_gis]);
  }
 
  // Peta publik halaman depan (seperti Next): hanya bila saklar admin aktif.

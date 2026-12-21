@@ -32,6 +32,18 @@ class PbbCoreTest extends TestCase {
   $this->post('/cek',['q'=>'Budi','cf-turnstile-response'=>'bad'])->assertSessionHas('message','Verifikasi Turnstile diperlukan.');
   $this->post('/cek',['q'=>'Budi','cf-turnstile-response'=>'good'])->assertSessionHas('results');
  }
+ public function test_turnstile_partial_config_fails_closed(): void {
+  // Satu kunci saja = salah konfigurasi: pencarian ditolak, bukan lolos diam-diam.
+  config(['services.turnstile.secret_key'=>'','services.turnstile.site_key'=>'site']);
+  $this->post('/cek',['q'=>'Budi','cf-turnstile-response'=>'good'])
+   ->assertSessionHas('message','Verifikasi Turnstile diperlukan.');
+  config(['services.turnstile.secret_key'=>'secret','services.turnstile.site_key'=>'']);
+  $this->post('/cek',['q'=>'Budi','cf-turnstile-response'=>'good'])
+   ->assertSessionHas('message','Verifikasi Turnstile diperlukan.');
+  // Tanpa kunci sama sekali portal tetap jalan (mode lokal).
+  config(['services.turnstile.secret_key'=>'','services.turnstile.site_key'=>'']);
+  $this->post('/cek',['q'=>'Budi'])->assertSessionHas('results');
+ }
  public function test_roles_and_payment_ledger(): void {
   $this->actingAs($this->pengguna)->post('/data-pajak/'.$this->tax->id.'/pembayaran',['payment_status'=>'LUNAS'])->assertForbidden();
   $other=TaxData::create(['nop'=>'35.17.118.001.001-0002.0','nama_wp'=>'Lain','alamat_objek'=>'X','ketetapan'=>50000,'sisa_tagihan'=>50000,'tahun'=>2026]);

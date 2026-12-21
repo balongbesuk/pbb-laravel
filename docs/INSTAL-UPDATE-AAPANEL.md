@@ -126,7 +126,11 @@ Backup → Restore (ZIP dari aplikasi ini maupun Backup Utuh Next.js).
 
 ## Cek sesudah install/update
 
-- Portal warga terbuka, cek NOP jalan (Turnstile bila kunci diisi).
+- Portal warga terbuka, cek NOP jalan (Turnstile bila kunci diisi —
+  panduan: [TURNSTILE.md](TURNSTILE.md)).
+- Bila instance masih memakai `artisan serve` di belakang tunnel, rencana
+  pindah ke nginx + PHP-FPM ada di
+  [RENCANA-NGINX-PHPFPM.md](RENCANA-NGINX-PHPFPM.md) (belum dieksekusi).
 - Login admin/petugas, dashboard + data pajak tampil.
 - `php artisan schedule:list` menampilkan `backup:run` harian.
 - Menu Backup → Unduh menghasilkan ZIP; log aktivitas mencatat `BACKUP_RUN`

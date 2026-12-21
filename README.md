@@ -9,9 +9,11 @@ belum terhubung ke data produksi, dan tidak mengubah repo utama.
 - Portal warga: cek NOP/nama, NOP & nama tersensor, status Lunas/Belum
   Lunas/Tidak Terbit/Sengketa, nominal mengikuti pengaturan, jatuh tempo,
   petugas penarik.
-- Cloudflare Turnstile: widget tampil bila `TURNSTILE_SITE_KEY` terisi dan
-  token diverifikasi server bila `TURNSTILE_SECRET_KEY` terisi. Tanpa kunci
-  portal tetap jalan tanpa peringatan konfigurasi ke publik.
+- Cloudflare Turnstile: widget tampil dan token diverifikasi server bila
+  `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` dua-duanya terisi. Tanpa
+  kunci portal tetap jalan tanpa peringatan konfigurasi ke publik; satu
+  kunci saja = pencarian ditolak. Panduan pasang (pemilik isi kunci sendiri
+  di `.env` server): [docs/TURNSTILE.md](docs/TURNSTILE.md).
 - PIN kwitansi: 4 digit nomor urut NOP (sebelum digit akhir) atau 4 digit
   absolut terakhir, sama seperti versi Next.js. Kwitansi A6 siap cetak /
   simpan PDF dari browser.
