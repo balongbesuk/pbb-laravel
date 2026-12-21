@@ -33,7 +33,7 @@ export default function PublicMap() {
           },
         }).addTo(map)
         const n = geo.features?.length || 0
-        if (n && layer.getBounds().isValid()) map.fitBounds(layer.getBounds(), { padding: [20, 20] })
+        requestAnimationFrame(() => { map.invalidateSize(); if (n && layer.getBounds().isValid()) map.fitBounds(layer.getBounds(), { padding: [20, 20] }) })
         setInfo(n ? `${n} bidang terpetakan. Nama dan NOP disensor untuk privasi warga.` : 'Belum ada poligon peta.')
       })
       .catch(() => setInfo('Peta publik belum tersedia.'))

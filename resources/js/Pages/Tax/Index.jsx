@@ -13,7 +13,7 @@ export default function Index({rows,filters,tahun,dusunList,penarikList}){
  const pay=(t,s)=>router.post(`/data-pajak/${t.id}/pembayaran`,{payment_status:s,pembayaran:s==='LUNAS'?Number(t.ketetapan)+Number(t.denda):0,tempat_bayar:'Petugas Desa'},{preserveScroll:true})
  return <Layout title={`Data Pajak ${tahun}`}><Head title="Data Pajak"/>
   <div className="card p-4 mb-4 flex flex-col xl:flex-row gap-3">
-   <input className="input flex-1" placeholder="Cari nama, NOP, alamat…" value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>e.key==='Enter'&&apply()}/>
+   <input className="input flex-1 min-w-0 xl:min-w-64" placeholder="Cari nama, NOP, alamat…" value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>e.key==='Enter'&&apply()}/>
    <select className="input xl:w-48" value={status} onChange={e=>setStatus(e.target.value)}><option value="">Semua status</option><option value="BELUM_LUNAS">Belum Lunas</option><option value="LUNAS">Lunas</option><option value="TIDAK_TERBIT">Tidak Terbit</option><option value="SUSPEND">Sengketa</option></select>
    <select className="input xl:w-48" value={dusun} onChange={e=>setDusun(e.target.value)}><option value="">Semua dusun</option>{dusunList.map(d=><option key={d}>{d}</option>)}</select>
    <button className="btn" onClick={apply}>Filter</button>
@@ -35,7 +35,7 @@ export default function Index({rows,filters,tahun,dusunList,penarikList}){
     <td className="font-bold">{rp(t.ketetapan)}</td><td className="font-bold text-rose-600">{rp(t.sisa_tagihan)}</td>
     <td>{statusBadge(t.payment_status)}{t.tanggal_bayar&&<div className="text-xs mt-1">{t.tanggal_bayar}</div>}</td>
     <td>{t.penarik?.name||'-'}</td>
-    <td><div className="flex flex-wrap gap-1">
+    <td><div className="flex flex-nowrap gap-1">
      {role!=='PENGGUNA'&&t.payment_status!=='LUNAS'&&<button className="btn btn-green !min-h-9 !px-3 text-sm" onClick={()=>pay(t,'LUNAS')}>Lunas</button>}
      {role!=='PENGGUNA'&&t.payment_status==='LUNAS'&&<><button className="btn btn-light !min-h-9 !px-3 text-sm" onClick={()=>pay(t,'BELUM_LUNAS')}>Batal Lunas</button>
      <a className="btn btn-light !min-h-9 !px-3 text-sm" href={'/kwitansi/'+t.id}>Kwitansi</a></>}

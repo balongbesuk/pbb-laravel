@@ -17,16 +17,16 @@ export default function Layout({children,title}) {
       <div className="min-w-0"><div className="font-black tracking-tight text-white leading-tight">PBB Manager</div>
       <div className="text-xs text-blue-200/70 truncate">Desa {village?.nama_desa||''}{village?.kecamatan?` · ${village.kecamatan}`:''}</div></div>
       <button className="ml-auto lg:hidden text-slate-300 p-2" aria-label="Tutup menu" onClick={()=>setOpen(false)}><X/></button></div>
-    <nav className="px-3 pb-4 flex flex-col gap-4 overflow-y-auto" aria-label="Menu utama">
+    <nav className="px-3 pb-2 flex flex-col gap-4 overflow-y-auto flex-1 min-h-0" aria-label="Menu utama">
       {groups.map(([label,menus])=><div key={label}>
         <div className="px-3 pb-1.5 text-[11px] font-black uppercase tracking-widest text-slate-400">{label}</div>
         <div className="flex flex-col gap-1">{menus.map(([href,label2,Icon])=>
           <Link key={href} href={href} onClick={()=>setOpen(false)} aria-current={location.pathname.startsWith(href)?'page':undefined}
             className={`nav-link ${location.pathname.startsWith(href)?'active':''}`}><Icon size={19}/>{label2}
             {href==='/notifikasi'&&notificationsUnread>0&&<span className="ml-auto bg-rose-500 text-white text-[11px] font-black rounded-full px-2 py-0.5">{notificationsUnread}</span>}</Link>)}</div></div>)}
-      <button onClick={()=>router.post('/logout')} className="nav-link w-full text-left"><LogOut size={19}/>Keluar</button>
     </nav>
-    <div className="mt-auto flex items-center gap-3 px-5 py-4 text-xs text-blue-200/80 border-t border-white/10">
+    <div className="px-3 pb-3 shrink-0"><button onClick={()=>router.post('/logout')} className="nav-link w-full text-left"><LogOut size={19}/>Keluar</button></div>
+    <div className="shrink-0 flex items-center gap-3 px-5 py-4 text-xs text-blue-200/80 border-t border-white/10">
       {u?.has_avatar?<img src={`/avatar/${u.id}`} alt="" className="w-9 h-9 rounded-full object-cover ring-2 ring-emerald-400/60"/>
         :<div className="w-9 h-9 rounded-full bg-emerald-500/20 text-emerald-300 grid place-items-center font-black">{(u?.name||'?').slice(0,1).toUpperCase()}</div>}
       <div className="min-w-0"><div className="text-white font-bold truncate">{u?.name}</div><b className="text-emerald-300">{u?.role}</b></div></div>

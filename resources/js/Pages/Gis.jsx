@@ -17,12 +17,12 @@ export default function Gis() {
   const f = useForm({ file: null })
 
   useEffect(() => {
-    let cancelled = false
+    let cancelled = false, map
     Promise.all([import('leaflet'), fetch('/api-peta/wp').then(r => { if (!r.ok) throw new Error(r.status); return r.json() })])
       .then(([mod, geo]) => {
         if (cancelled) return
         const L = mod.default; leafletRef.current = L
-        const map = L.map(mapRef.current).setView([-7.55, 112.23], 14)
+        map = L.map(mapRef.current).setView([-7.55, 112.23], 14)
         addBaseTileLayer(L, map)
         geo.features?.forEach((ft, i) => { ft.properties = { ...(ft.properties || {}), _index: i } })
         const layer = L.geoJSON(geo, {
@@ -44,11 +44,11 @@ export default function Gis() {
         }).addTo(map)
         layerRef.current = layer
         const n = geo.features?.length || 0
-        if (n && layer.getBounds().isValid()) map.fitBounds(layer.getBounds(), { padding: [20, 20] })
+        requestAnimationFrame(() => { map.invalidateSize(); if (n && layer.getBounds().isValid()) map.fitBounds(layer.getBounds(), { padding: [20, 20] }) })
         setInfo(n ? `${n} bidang terpetakan (data privat, hanya petugas).` : 'Belum ada poligon. Admin dapat mengunggah GeoJSON.')
       })
       .catch(() => setInfo('Peta belum tersedia atau akses ditolak.'))
-    return () => { cancelled = true }
+    return () => { cancelled = true; map?.remove() }
   }, [])
 
 
