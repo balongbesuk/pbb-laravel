@@ -1,5 +1,6 @@
 <?php
 namespace App\Http\Controllers;
+use App\Services\BackupService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use ZipArchive;
@@ -8,20 +9,9 @@ class BackupController extends Controller {
   $dir=storage_path('app/backups'); $files=is_dir($dir)?collect(glob($dir.'/*.zip'))->map(fn($f)=>['name'=>basename($f),'size'=>filesize($f),'time'=>date('Y-m-d H:i:s',filemtime($f))])->sortByDesc('time')->values():[];
   return Inertia::render('Backup',['files'=>$files]);
  }
- public function download() {
-  $db=config('database.connections.sqlite.database');
-  $dir=storage_path('app/backups'); @mkdir($dir,0775,true);
-  $name='backup-pbb-'.now()->format('Ymd-His').'.zip'; $path=$dir.'/'.$name;
-  // snapshot konsisten lewat VACUUM INTO
-  $snap=$dir.'/snapshot-'.uniqid().'.sqlite';
-  try { \DB::statement('VACUUM INTO ?',[$snap]); } catch (\Throwable $e) { if (!is_file($db)) throw $e; copy($db,$snap); }
-  $zip=new ZipArchive(); $zip->open($path,ZipArchive::CREATE|ZipArchive::OVERWRITE);
-  $zip->addFile($snap,'database.sqlite');
-  $manifest=['app'=>'PBB Manager Laravel','created_at'=>now()->toIso8601String(),'database_sha256'=>hash_file('sha256',$snap)];
-  $zip->addFromString('MANIFEST.json',json_encode($manifest,JSON_PRETTY_PRINT));
-  $zip->addFromString('env.template',"APP_NAME=\"PBB Manager\"\nAPP_ENV=production\nDB_CONNECTION=sqlite\nADMIN_PASSWORD=\nTURNSTILE_SITE_KEY=\nTURNSTILE_SECRET_KEY=\n");
-  $zip->close(); @unlink($snap);
-  return response()->download($path,$name);
+ public function download(BackupService $svc) {
+  $r=$svc->create();
+  return response()->download($r['path'],$r['name']);
  }
  public function restore(Request $request) {
   $request->validate(['file'=>'required|file|max:512000']);

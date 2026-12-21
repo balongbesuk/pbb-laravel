@@ -1,6 +1,6 @@
 <?php
 namespace App\Http\Controllers;
-use App\Models\{ArchiveFile,AuditLog,Submission,TaxData,TransferRequest,User,VillageConfig};
+use App\Models\{AppNotification,ArchiveFile,AuditLog,Submission,TaxData,TransferRequest,User,VillageConfig};
 use App\Services\ArchivePdfParser;
 use App\Services\BapendaSync;
 use App\Services\PushNotifier;
@@ -17,7 +17,10 @@ class ModuleController extends Controller {
    'alamat'=>'nullable|string|max:255','telepon'=>'nullable|string|max:30','keterangan'=>'nullable|string|max:2000','data'=>'nullable|array']);
   $s=Submission::create($d+['code'=>strtoupper($d['type']).'-'.now()->format('Ymd').'-'.strtoupper(Str::random(6))]);
   AuditLog::record('SUBMISSION_CREATE','Submission',$s->code,$s->type.' oleh '.$s->nama_pemohon);
-  PushNotifier::sendToUsers(User::where('role','ADMIN')->pluck('id')->all(),
+  $adminIds=User::where('role','ADMIN')->pluck('id')->all();
+  AppNotification::notify($adminIds,'Pengajuan '.$s->type.' masuk',
+   $s->code.' oleh '.$s->nama_pemohon,'/pengajuan-masuk');
+  PushNotifier::sendToUsers($adminIds,
    'Pengajuan '.$s->type.' masuk',$s->code.' oleh '.$s->nama_pemohon,'/pengajuan-masuk');
   return back()->with('success','Pengajuan diterima. Kode: '.$s->code);
  }
@@ -229,6 +232,8 @@ class ModuleController extends Controller {
   abort_if((int)$d['receiver_id']===$r->user()->id,422,'Penerima tidak boleh diri sendiri.');
   $t=TransferRequest::create($d+['sender_id'=>$r->user()->id,'type'=>'GIVE','status'=>'PENDING']);
   AuditLog::record('TRANSFER_CREATE','TransferRequest',(string)$t->id,$tax->nop,$r->user()->id);
+  AppNotification::notify([$t->receiver_id],'Permintaan transfer WP',
+   $tax->nama_wp.' ('.$tax->nop.') menunggu persetujuan Anda.','/transfer');
   PushNotifier::sendToUsers([$t->receiver_id],'Permintaan transfer WP',
    $tax->nama_wp.' ('.$tax->nop.') menunggu persetujuan Anda.','/transfer');
   return back()->with('success','Permintaan transfer dibuat, menunggu penerima.');
@@ -240,6 +245,9 @@ class ModuleController extends Controller {
   if ($d['status']==='ACCEPTED') $transfer->tax->update(['penarik_id'=>$transfer->receiver_id]);
   $transfer->update(['status'=>$d['status']]);
   AuditLog::record('TRANSFER_'.$d['status'],'TransferRequest',(string)$transfer->id,$transfer->tax->nop,$r->user()->id);
+  if ($transfer->sender_id!==$r->user()->id)
+   AppNotification::notify([$transfer->sender_id],'Transfer WP '.$d['status'],
+    $transfer->tax->nama_wp.' ('.$transfer->tax->nop.') '.strtolower($d['status']).' oleh '.$r->user()->name.'.','/transfer');
   return back()->with('success','Transfer '.$d['status'].'.');
  }
  // --- Log aktivitas ---

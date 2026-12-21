@@ -1,12 +1,14 @@
 <?php
 namespace App\Http\Controllers;
-use App\Models\PushSubscription;
+use App\Models\{AppNotification,PushSubscription};
 use App\Services\PushNotifier;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 class PushController extends Controller {
  public function index(Request $r) {
   return Inertia::render('Notifications',[
+   'items'=>AppNotification::where('user_id',$r->user()->id)->latest()->paginate(25),
+   'unreadCount'=>AppNotification::unreadCount($r->user()->id),
    'configured'=>PushNotifier::configured(),
    'publicKey'=>config('services.vapid.public_key'),
    'subscriptions'=>$r->user()->role==='ADMIN'

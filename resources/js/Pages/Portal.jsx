@@ -1,11 +1,11 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react'
-import { Search, MapPin, Ruler, Wallet, User, Printer, Landmark, Info } from 'lucide-react'
+import { Search, MapPin, Ruler, Wallet, User, Printer, Landmark, Info, FileDown } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { rp, statusBadge } from '../Layout'
 export default function Portal({siteKey,turnstileEnabled,results,message}) {
   const {village,errors}=usePage().props
   const form=useForm({q:'','cf-turnstile-response':''})
-  const [pinFor,setPinFor]=useState(null); const pinForm=useForm({id:'',pin:''})
+  const [pinFor,setPinFor]=useState(null); const pinForm=useForm({id:'',pin:'',tujuan:'kwitansi'})
   const box=useRef(null)
   useEffect(()=>{ if(!siteKey) return
     const s=document.createElement('script'); s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async=true
@@ -35,7 +35,7 @@ export default function Portal({siteKey,turnstileEnabled,results,message}) {
           {errors.q&&<p className="text-rose-400 text-sm">{errors.q}</p>}
         </form>
         <div className="mt-5 flex gap-3 text-left text-xs bg-amber-50/10 border border-amber-500/30 text-amber-200 rounded-2xl p-4"><Info className="shrink-0" size={18}/>
-          <p><b>Info:</b> Warga dapat mengecek status pelunasan dari halaman ini. Cetak kwitansi memerlukan PIN 4 digit terakhir NOP dari SPPT.</p></div>
+          <p><b>Info:</b> Warga dapat mengecek status pelunasan dari halaman ini. Cetak kwitansi dan unduh E-SPPT memerlukan PIN 4 digit nomor urut NOP dari SPPT.</p></div>
       </section>
       {message&&<div className="rounded-2xl border border-orange-500/30 bg-orange-950/40 text-orange-300 p-4 text-center font-semibold">{message}</div>}
       {results?.map(item=><article key={item.id} className="rounded-3xl bg-[#0A192F] border border-white/10 overflow-hidden">
@@ -50,13 +50,15 @@ export default function Portal({siteKey,turnstileEnabled,results,message}) {
           <div><div className="text-[11px] uppercase font-bold text-blue-200/50">Jatuh Tempo</div><b>{village?.jatuh_tempo} {village?.tahun_pajak}</b></div>
           {item.tanggal_bayar&&<div><div className="text-[11px] uppercase font-bold text-blue-200/50">Terbayar</div><b>{item.tanggal_bayar}</b></div>}
         </div>
-        {item.status==='LUNAS'&&village?.show_receipt_public&&<div className="p-4 bg-[#050B14]/40 border-t border-white/5">
-          <button className="btn btn-green w-full" onClick={()=>{setPinFor(item);pinForm.setData({id:item.id,pin:''})}}><Printer size={18}/>Cetak Bukti Lunas</button></div>}
+        {village?.show_receipt_public&&<div className="p-4 bg-[#050B14]/40 border-t border-white/5 flex flex-col sm:flex-row gap-2">
+          {item.status==='LUNAS'&&<button className="btn btn-green flex-1" onClick={()=>{setPinFor(item);pinForm.setData({id:item.id,pin:'',tujuan:'kwitansi'})}}><Printer size={18}/>Cetak Bukti Lunas</button>}
+          <button className="btn flex-1" onClick={()=>{setPinFor(item);pinForm.setData({id:item.id,pin:'',tujuan:'esppt'})}}><FileDown size={18}/>Unduh E-SPPT {item.tahun}</button></div>}
       </article>)}
     </main>
     {pinFor&&<div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
       <form onSubmit={e=>{e.preventDefault();pinForm.post('/cek/pin')}} className="bg-white text-slate-900 rounded-3xl p-6 w-full max-w-sm space-y-4">
         <h2 className="text-xl font-black">Verifikasi PIN NOP</h2>
+        <p className="text-sm font-bold text-emerald-700">{pinForm.data.tujuan==='esppt'?'Untuk unduh E-SPPT':'Untuk cetak kwitansi'}</p>
         <p className="text-sm text-slate-600">Masukkan 4 digit nomor urut NOP (sebelum digit paling akhir) dari SPPT fisik.</p>
         <input className="input text-center text-2xl tracking-[.5em]" inputMode="numeric" maxLength={4} value={pinForm.data.pin} onChange={e=>pinForm.setData('pin',e.target.value.replace(/\D/g,''))} autoFocus/>
         {errors.pin&&<p className="text-rose-600 text-sm font-semibold">{errors.pin}</p>}

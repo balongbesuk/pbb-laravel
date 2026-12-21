@@ -1,14 +1,17 @@
 <?php
 namespace App\Http\Middleware;
-use App\Models\VillageConfig;
+use App\Models\{AppNotification,VillageConfig};
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 class HandleInertiaRequests extends Middleware {
  protected $rootView='app';
  public function version(Request $request): ?string { return parent::version($request); }
  public function share(Request $request): array {
+  $u=$request->user();
   return [...parent::share($request),
-   'auth'=>['user'=>$request->user()?->only(['id','name','username','role','dusun','rt','rw'])],
+   'auth'=>['user'=>$u?$u->only(['id','name','username','role','dusun','rt','rw','phone_number'])
+     +['has_avatar'=>(bool)$u->avatar_path,'has_signature'=>(bool)$u->signature_path]:null],
+   'notificationsUnread'=>fn()=>AppNotification::unreadCount($request->user()?->id),
    'village'=>fn()=>VillageConfig::current()->only(['nama_desa','kecamatan','kabupaten','tahun_pajak','jatuh_tempo','show_nominal_pajak','show_receipt_public','admin_fee']),
    'flash'=>['success'=>fn()=>$request->session()->get('success'),'error'=>fn()=>$request->session()->get('error')],
   ];

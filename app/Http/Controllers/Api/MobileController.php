@@ -1,7 +1,7 @@
 <?php
 namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
-use App\Models\{AuditLog,MobileSyncOperation,MobileToken,TaxData,TransferRequest,User,VillageConfig};
+use App\Models\{AppNotification,AuditLog,MobileSyncOperation,MobileToken,TaxData,TransferRequest,User,VillageConfig};
 use App\Services\PaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -132,6 +132,8 @@ class MobileController extends Controller {
   $t=TransferRequest::create(['tax_data_id'=>$tax->id,'sender_id'=>$u->id,'receiver_id'=>$d['receiverId'],
    'type'=>$d['type']??'GIVE','message'=>$d['message']??null,'status'=>'PENDING']);
   AuditLog::record('TRANSFER_CREATE','TransferRequest',(string)$t->id,$tax->nop,$u->id);
+  AppNotification::notify([$t->receiver_id],'Permintaan transfer WP',
+   $tax->nama_wp.' ('.$tax->nop.') menunggu persetujuan Anda.','/transfer');
   return response()->json(['success'=>true,'data'=>['id'=>$t->id,'status'=>$t->status]]);
  }
  public function transferResponse(Request $r) {
@@ -142,6 +144,10 @@ class MobileController extends Controller {
   if ($t->status!=='PENDING') return response()->json(['success'=>false,'error'=>'Transfer sudah diproses.'],422);
   if ($d['status']==='ACCEPTED') $t->tax->update(['penarik_id'=>$t->receiver_id]);
   $t->update(['status'=>$d['status']]);
+  AuditLog::record('TRANSFER_'.$d['status'],'TransferRequest',(string)$t->id,$t->tax->nop,$u->id);
+  if ($t->sender_id!==$u->id)
+   AppNotification::notify([$t->sender_id],'Transfer WP '.$d['status'],
+    $t->tax->nama_wp.' ('.$t->tax->nop.') '.strtolower($d['status']).' oleh '.$u->name.'.','/transfer');
   return response()->json(['success'=>true,'data'=>['id'=>$t->id,'status'=>$t->status]]);
  }
  public function logs(Request $r) {

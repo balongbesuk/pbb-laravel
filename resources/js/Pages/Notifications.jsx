@@ -1,5 +1,5 @@
 import Layout from '../Layout'
-import { Head, router, usePage } from '@inertiajs/react'
+import { Head, Link, router, usePage } from '@inertiajs/react'
 import { useEffect, useState } from 'react'
 
 const urlB64ToUint8 = base64 => {
@@ -9,7 +9,7 @@ const urlB64ToUint8 = base64 => {
 }
 const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content
 
-export default function Notifications({ configured, publicKey, subscriptions }) {
+export default function Notifications({ items, unreadCount, configured, publicKey, subscriptions }) {
   const { auth } = usePage().props
   const [state, setState] = useState('memeriksa')
   const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
@@ -50,7 +50,31 @@ export default function Notifications({ configured, publicKey, subscriptions }) 
     await refresh(); router.reload({ only: ['subscriptions'] })
   }
 
-  return <Layout title="Notifikasi Push"><Head title="Notifikasi" />
+  return <Layout title="Notifikasi"><Head title="Notifikasi" />
+    <div className="card p-5 mb-5">
+      <div className="flex flex-wrap items-center gap-3 mb-3">
+        <h2 className="font-black">Kotak Masuk</h2>
+        {unreadCount>0&&<span className="badge bg-rose-500">{unreadCount} belum dibaca</span>}
+        {unreadCount>0&&<button className="btn btn-light !min-h-9 ml-auto"
+          onClick={()=>router.post('/notifikasi/baca-semua',{},{preserveScroll:true})}>Tandai Semua Dibaca</button>}
+      </div>
+      <div className="divide-y divide-slate-100">
+        {items.data.map(n=><div key={n.id} className={`py-3 flex gap-3 ${n.read_at?'opacity-60':''}`}>
+          <div className="flex-1">
+            <button className="font-bold text-left hover:underline"
+              onClick={()=>router.post(`/notifikasi/${n.id}/baca`,{buka:1})}>{n.title}</button>
+            {n.body&&<p className="text-sm text-slate-600">{n.body}</p>}
+            <p className="text-xs text-slate-400">{new Date(n.created_at).toLocaleString('id-ID')}{n.read_at?' · sudah dibaca':''}</p>
+          </div>
+          {!n.read_at&&<button className="btn btn-light !min-h-9 !px-3 text-sm self-start"
+            onClick={()=>router.post(`/notifikasi/${n.id}/baca`,{},{preserveScroll:true})}>Tandai Dibaca</button>}
+        </div>)}
+        {!items.data.length&&<p className="text-slate-500 py-4">Belum ada notifikasi. Transfer WP, pengajuan masuk, dan penugasan wilayah akan muncul di sini.</p>}
+      </div>
+      <div className="flex gap-2 mt-3 flex-wrap">{items.links.map((l,i)=>
+        <Link key={i} href={l.url||'#'} className={`btn !min-h-9 ${l.active?'btn-green':'btn-light'}`} dangerouslySetInnerHTML={{__html:l.label}}/>)}</div>
+    </div>
+    <h2 className="font-black mb-3">Notifikasi Push Perangkat</h2>
     <div className="card p-6 mb-5">
       {!configured && <p className="rounded-xl bg-amber-50 border border-amber-200 text-amber-800 p-4 font-semibold mb-4">
         Kunci VAPID belum diisi. Admin server menjalankan <code>php artisan push:vapid</code> lalu mengisi hasilnya ke .env.</p>}

@@ -1,5 +1,5 @@
 <?php
-use App\Http\Controllers\{AuthController,BackupController,DashboardController,PortalController,PushController,ReceiptController,ReportController,SettingsController,TaxDataController,UserController,ModuleController,InstallController};
+use App\Http\Controllers\{AppNotificationController,AssignmentController,AuthController,BackupController,DashboardController,EspptController,PortalController,ProfileController,PushController,ReceiptController,ReportController,SettingsController,TaxDataController,UserController,ModuleController,InstallController};
 use Illuminate\Support\Facades\Route;
 
 Route::get('/install',[InstallController::class,'index'])->name('install');
@@ -9,6 +9,8 @@ Route::post('/cek', [PortalController::class,'search'])->middleware('throttle:30
 Route::post('/cek/pin', [PortalController::class,'pin'])->middleware('throttle:10,1')->name('portal.pin');
 Route::get('/kwitansi/{tax}', ReceiptController::class)->name('receipt');
 Route::get('/kwitansi/{tax}/pdf', [ReceiptController::class,'pdf'])->name('receipt.pdf');
+Route::get('/esppt/{tax}/unduh', [EspptController::class,'download'])->middleware('throttle:10,1')->name('esppt.download');
+Route::get('/tanda-tangan/{user}', [ProfileController::class,'showSignature'])->middleware('throttle:30,1')->name('profile.signature.show');
 Route::get('/spop',[ModuleController::class,'submissionForm'])->name('spop');
 Route::get('/pengajuan',[ModuleController::class,'submissionForm'])->name('pengajuan');
 Route::post('/pengajuan',[ModuleController::class,'submissionStore'])->middleware('throttle:10,1')->name('submission.store');
@@ -36,6 +38,16 @@ Route::middleware('auth')->group(function(){
         Route::get('/arsip/{archive}/unduh',[ModuleController::class,'archiveDownload'])->name('archive.download');
         Route::get('/transfer',[ModuleController::class,'transfers'])->name('transfers');
         Route::get('/notifikasi',[PushController::class,'index'])->name('notifications');
+        Route::post('/notifikasi/baca-semua',[AppNotificationController::class,'markAllRead'])->name('notifications.readAll');
+        Route::post('/notifikasi/{notification}/baca',[AppNotificationController::class,'markRead'])->name('notifications.read');
+        Route::get('/profil',[ProfileController::class,'index'])->name('profile');
+        Route::put('/profil',[ProfileController::class,'update'])->name('profile.update');
+        Route::post('/profil/password',[ProfileController::class,'password'])->name('profile.password');
+        Route::post('/profil/avatar',[ProfileController::class,'avatar'])->name('profile.avatar');
+        Route::delete('/profil/avatar',[ProfileController::class,'destroyAvatar'])->name('profile.avatar.destroy');
+        Route::post('/profil/tanda-tangan',[ProfileController::class,'signature'])->name('profile.signature');
+        Route::delete('/profil/tanda-tangan',[ProfileController::class,'destroySignature'])->name('profile.signature.destroy');
+        Route::get('/avatar/{user}',[ProfileController::class,'showAvatar'])->name('profile.avatar.show');
         Route::post('/notifikasi/langganan',[PushController::class,'subscribe'])->name('push.subscribe');
         Route::delete('/notifikasi/langganan',[PushController::class,'unsubscribe'])->name('push.unsubscribe');
         Route::post('/notifikasi/uji',[PushController::class,'test'])->name('push.test');
@@ -50,6 +62,8 @@ Route::middleware('auth')->group(function(){
             Route::post('/bapenda/sinkron',[ModuleController::class,'bapendaBulk'])->name('bapenda.bulk');
         });
         Route::middleware('role:ADMIN')->group(function(){
+            Route::get('/penugasan-wilayah',[AssignmentController::class,'index'])->name('assignment.index');
+            Route::post('/penugasan-wilayah',[AssignmentController::class,'store'])->name('assignment.store');
             Route::get('/pengajuan-masuk',[ModuleController::class,'submissions'])->name('submissions');
             Route::post('/pengajuan-masuk/{submission}',[ModuleController::class,'submissionProcess'])->name('submission.process');
             Route::post('/peta/upload',[ModuleController::class,'gisUpload'])->name('gis.upload');

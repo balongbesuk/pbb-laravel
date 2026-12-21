@@ -15,7 +15,11 @@ class ReceiptController extends Controller {
  }
  public function __invoke(Request $request, TaxData $tax) {
   $cfg=$this->authorizeReceipt($request,$tax);
-  return Inertia::render('Receipt',['tax'=>$tax->load('penarik:id,name'),'config'=>$cfg]);
+  $tax->load('penarik:id,name,signature_path');
+  $tax->penarik?->setAttribute('has_signature',(bool)$tax->penarik->signature_path);
+  $tax->penarik?->makeHidden('signature_path');
+  return Inertia::render('Receipt',['tax'=>$tax,'config'=>$cfg,
+   'hasEsppt'=>(bool)EspptController::archiveFor($tax)]);
  }
  public function pdf(Request $request, TaxData $tax) {
   $cfg=$this->authorizeReceipt($request,$tax);

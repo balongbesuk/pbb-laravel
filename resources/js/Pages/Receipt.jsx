@@ -1,9 +1,10 @@
 import { Head } from '@inertiajs/react'
 import { rp } from '../Layout'
-export default function Receipt({tax,config}){
+export default function Receipt({tax,config,hasEsppt}){
  return <div className="min-h-screen bg-slate-200 p-4"><Head title="Kwitansi"/>
  <div className="no-print max-w-md mx-auto mb-4 flex gap-2"><button className="btn btn-green flex-1" onClick={()=>window.print()}>Cetak</button>
  <a href={`/kwitansi/${tax.id}/pdf`} className="btn flex-1">Unduh PDF</a>
+ {hasEsppt&&<a href={`/esppt/${tax.id}/unduh`} className="btn flex-1">Unduh E-SPPT</a>}
  <a href="/" className="btn btn-light">Portal</a></div>
  <article className="receipt bg-white max-w-md mx-auto p-6 shadow-xl" style={{minHeight:'148mm'}}>
   <header className="text-center border-b-2 border-slate-900 pb-3">
@@ -17,6 +18,10 @@ export default function Receipt({tax,config}){
    <div key={k} className="flex justify-between gap-4"><dt className="text-slate-500">{k}</dt><dd className="font-bold text-right">{v}</dd></div>)}
   </dl>
   <div className="text-center border-2 border-emerald-600 text-emerald-700 font-black uppercase tracking-[.3em] py-2 rounded">Lunas</div>
+  {tax.penarik?.has_signature&&<div className="mt-6 text-right text-sm">
+   <div className="text-slate-500">Petugas Penarik,</div>
+   <img src={`/tanda-tangan/${tax.penarik.id}`} alt="Tanda tangan petugas" className="h-16 ml-auto my-1"/>
+   <div className="font-bold underline">{tax.penarik.name}</div></div>}
   <footer className="text-center text-[11px] text-slate-500 mt-6">Dokumen ini dicetak dari PBB Manager Desa {config.nama_desa}.<br/>Simpan sebagai bukti pembayaran.</footer>
  </article></div>
 }

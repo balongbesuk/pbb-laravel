@@ -47,3 +47,6 @@ Thumbs.db
 !/storage/inertia-devtools/.gitignore
 *.muse-github-snapshot-sync.json
 *.muse-github-snapshot-sync.json.tmp-*
+
+# Paket rilis hasil scripts/paket-rilis.sh
+/dist/

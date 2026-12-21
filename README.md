@@ -38,7 +38,9 @@ belum terhubung ke data produksi, dan tidak mengubah repo utama.
 
 ## Jalan lokal
 
-Butuh PHP 8.3+ (diuji PHP 8.4.29), Composer, Node.
+Butuh PHP 8.4.1+ (Laravel 13/Symfony 8; diuji PHP 8.4.29), Composer, Node.
+Untuk server aaPanel tanpa composer/npm lihat
+[docs/INSTAL-UPDATE-AAPANEL.md](docs/INSTAL-UPDATE-AAPANEL.md).
 
 ```bash
 composer install
@@ -120,6 +122,32 @@ php artisan test
   lalu isi `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` di .env.
   Butuh HTTPS (atau localhost) di browser.
 - Transfer antarpetugas web+mobile dengan persetujuan penerima.
+- Penugasan wilayah bulk/by-filter (ADMIN, menu Penugasan): tugaskan penarik
+  berdasarkan dusun/RT/RW/tahun/status atau pilihan ID dari pratinjau jumlah,
+  tercatat di audit, petugas tujuan menerima notifikasi in-app.
+- Notifikasi in-app (menu Notifikasi): kotak masuk per pengguna, tandai
+  dibaca/semua, badge jumlah belum dibaca di sidebar. Terisi saat transfer
+  dibuat/direspons, pengajuan SPOP/LSPOP/mutasi masuk (ke admin), dan
+  penugasan wilayah (ke petugas). Web Push tetap berjalan di halaman yang sama.
+- Profil petugas (menu Profil): ubah nama/telepon/password sendiri, unggah
+  avatar (maks 2 MB) dan tanda tangan (maks 1 MB, JPG/PNG/WebP tervalidasi).
+  File tersimpan privat, hanya tampil untuk pengguna login; tanda tangan
+  petugas tampil di kwitansi web (warga PIN terverifikasi ikut bisa melihatnya
+  di kwitansi itu saja).
+- Unduh E-SPPT oleh warga dari portal/kwitansi: verifikasi PIN sama seperti
+  kwitansi, hanya arsip terkonfirmasi (CONFIRMED) dengan NOP+tahun cocok yang
+  disajikan, rate-limit, tercatat di audit `ESPPT_DOWNLOAD`.
+- Backup terjadwal: `php artisan backup:run` membuat ZIP konsisten yang sama
+  dengan tombol unduh admin (snapshot SQLite + file privat + manifest),
+  retensi `BACKUP_RETENTION_DAYS`/`BACKUP_MAX_FILES`, scheduler harian
+  `BACKUP_TIME` di `routes/console.php` (cron server cukup `schedule:run`
+  tiap menit; panduan aaPanel di dokumen install/update).
+- Paket install/update aaPanel tanpa composer/npm di server:
+  `scripts/paket-rilis.sh` membuat zip siap ekstrak (kode + `vendor/` +
+  `public/build/`, tanpa `.env`/database/storage privat),
+  `scripts/update-aapanel.sh` update aman dengan backup `.env`/database/
+  storage + migrasi + cache + jalur rollback. Panduan lengkap:
+  [docs/INSTAL-UPDATE-AAPANEL.md](docs/INSTAL-UPDATE-AAPANEL.md).
 - Log aktivitas (audit) untuk impor, transfer, arsip, GIS, pengajuan,
   sinkron Bapenda, login/status mobile.
 - Impor DHKP `.xlsx` (pembaca ZipArchive+SimpleXML tanpa dependensi baru)
