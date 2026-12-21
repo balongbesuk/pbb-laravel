@@ -73,15 +73,18 @@ class PortalController extends Controller {
   return back()->with('results',$results)->with('message',$results?null:'Data tidak ditemukan.')->withInput();
  }
  public function pin(Request $request) {
-  $data=$request->validate(['id'=>'required|integer','pin'=>'required|digits:4','tujuan'=>'nullable|in:kwitansi,esppt']);
+  $data=$request->validate(['id'=>'required|integer','pin'=>'required|digits:4','tujuan'=>'nullable|in:kwitansi,esppt,mutasi,spop']);
   $tax=TaxData::findOrFail($data['id']);
   $digits=preg_replace('/\D/','',$tax->nop);
   $valid=[substr($digits,13,4),substr($digits,-4)]; // nomor urut NOP (sebelum digit akhir) atau 4 digit absolut terakhir, sama seperti versi Next.js
   if (!collect($valid)->contains(fn($v)=>hash_equals($v,$data['pin']))) return back()->withErrors(['pin'=>'PIN Salah.']);
   $request->session()->put('pin_verified.'.$tax->id,true);
-  return ($data['tujuan']??'kwitansi')==='esppt'
-   ? redirect()->route('esppt.download',$tax)
-   : redirect()->route('receipt',$tax);
+  return match($data['tujuan']??'kwitansi') {
+   'esppt'=>redirect()->route('esppt.download',$tax),
+   'mutasi'=>redirect('/pengajuan?type=MUTASI&tax_id='.$tax->id),
+   'spop'=>redirect('/spop?tax_id='.$tax->id),
+   default=>redirect()->route('receipt',$tax),
+  };
  }
  private function maskNop(string $nop): string { $d=preg_replace('/\D/','',$nop); return strlen($d)>=4 ? substr($d,0,2).'.'.substr($d,2,2).'.XXX.XXX-XXXX.X' : 'XXX'; }
  private function maskName(string $name): string { $p=preg_split('/\s+/',$name); return $p[0].(count($p)>1?' '.implode(' ',array_map(fn($x)=>mb_substr($x,0,1).'.',array_slice($p,1))):''); }

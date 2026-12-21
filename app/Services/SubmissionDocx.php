@@ -4,14 +4,13 @@ use App\Models\Submission;
 use App\Models\VillageConfig;
 
 /**
- * Generator .docx murni ZipArchive (tanpa dependensi) untuk dokumen
- * pengajuan SPOP/LSPOP/MUTASI/PECAH, mengikuti pola XlsxWriter.
- * Isi: kop desa, tabel data pengajuan, rincian khusus per jenis
- * (nama baru untuk MUTASI, daftar bidang untuk PECAH), pernyataan,
- * dan blok tanda tangan pemohon + kepala desa.
+ * Generator .docx pengajuan. BARU/MUTASI/PECAH memakai surat dua halaman
+ * SubmissionLetter (termasuk data lama yang dipetakan), SPOP/LSPOP memakai
+ * formulir ringkasan di bawah ini.
  */
 class SubmissionDocx {
  private const LABEL = [
+  'BARU' => 'Pengajuan SPPT Baru',
   'SPOP' => 'Surat Pemberitahuan Objek Pajak (SPOP)',
   'LSPOP' => 'Lampiran Surat Pemberitahuan Objek Pajak (LSPOP)',
   'MUTASI' => 'Mutasi / Balik Nama SPPT',
@@ -28,10 +27,11 @@ class SubmissionDocx {
  /** Kembalikan isi biner .docx. */
  public static function make(Submission $s, ?VillageConfig $cfg = null): string {
   $cfg ??= VillageConfig::current();
+  if (SubmissionLetter::isLetterType((string) $s->type))
+   return SubmissionLetter::docx(SubmissionLetter::fromSubmission($s), $cfg);
   $data = is_array($s->data) ? $s->data : [];
   $body = '';
 
-  // Kop surat desa.
   if ($cfg->kabupaten) $body .= self::p('PEMERINTAH KABUPATEN ' . strtoupper($cfg->kabupaten), ['b' => 1, 'sz' => 26, 'align' => 'center', 'after' => 0]);
   if ($cfg->kecamatan) $body .= self::p('KECAMATAN ' . strtoupper($cfg->kecamatan), ['b' => 1, 'sz' => 26, 'align' => 'center', 'after' => 0]);
   $body .= self::p('DESA ' . strtoupper($cfg->nama_desa ?: '-'), ['b' => 1, 'sz' => 32, 'align' => 'center', 'after' => 0]);
@@ -41,7 +41,6 @@ class SubmissionDocx {
   $body .= self::p('FORMULIR PENGAJUAN', ['b' => 1, 'sz' => 28, 'align' => 'center', 'after' => 0]);
   $body .= self::p(self::LABEL[$s->type] ?? (string) $s->type, ['b' => 1, 'sz' => 24, 'align' => 'center', 'after' => 240]);
 
-  // Data utama pengajuan.
   $rows = [
    ['Kode Pengajuan', $s->code],
    ['Tanggal Pengajuan', $s->created_at?->format('d-m-Y H:i')],
@@ -62,7 +61,6 @@ class SubmissionDocx {
   }
   $body .= self::table($rows, [3200, 5800]);
 
-  // Rincian bidang hasil pecahan.
   if ($s->type === 'PECAH' && !empty($data['bidang']) && is_array($data['bidang'])) {
    $body .= self::p('Bidang Hasil Pemecahan', ['b' => 1, 'sz' => 24, 'before' => 240, 'after' => 80]);
    $bidang = [['No', 'Nama Wajib Pajak', 'Alamat', 'Luas Tanah (m²)', 'Luas Bangunan (m²)']];
@@ -83,7 +81,6 @@ class SubmissionDocx {
    . 'melakukan perbaikan sesuai ketentuan yang berlaku.',
    ['align' => 'both', 'before' => 240, 'after' => 240]);
 
-  // Tanda tangan: pemohon (kiri) dan kepala desa (kanan).
   $tempat = trim(($cfg->nama_desa ?: '') . ', ' . self::tanggalIndonesia(now()));
   $ttd = self::table([
    ['', $tempat],

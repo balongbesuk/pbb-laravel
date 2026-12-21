@@ -10,46 +10,124 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class ModuleController extends Controller {
- // SPOP/LSPOP/MUTASI/PECAH
+ // Pengajuan publik BARU/MUTASI/PECAH/SPOP (paritas Next.js).
  public function submissionForm(Request $r) {
-  $type=in_array($r->query('type'),['SPOP','LSPOP','MUTASI','PECAH'],true)?$r->query('type'):'SPOP';
-  return Inertia::render('Submission/Form',['village'=>VillageConfig::current(),'initialType'=>$type]);
+  $cfg=VillageConfig::current();
+  $q=strtoupper((string)$r->query('type',''));
+  if ($q==='LSPOP') $q='SPOP';
+  $type=in_array($q,['BARU','MUTASI','PECAH','SPOP'],true)?$q
+   :($r->path()==='spop'?'SPOP':'BARU');
+  // Prefill hanya sesudah PIN benar untuk tax_id itu, agar NOP utuh
+  // tidak bocor ke pengunjung yang belum terverifikasi.
+  $tax=null; $taxId=(int)$r->query('tax_id',0);
+  if ($taxId && in_array($type,['MUTASI','PECAH','SPOP'],true)
+   && $r->session()->get('pin_verified.'.$taxId)) {
+   $t=TaxData::find($taxId);
+   if ($t) $tax=['id'=>$t->id,'nop'=>$t->nop,'nama_wp'=>$t->nama_wp,
+    'alamat_objek'=>$t->alamat_objek,'dusun'=>$t->dusun,'rt'=>$t->rt,'rw'=>$t->rw,
+    'luas_tanah'=>$t->luas_tanah,'luas_bangunan'=>$t->luas_bangunan,'tahun'=>$t->tahun];
+  }
+  return Inertia::render('Submission/Form',[
+   'village'=>[...$cfg->toArray(),'email'=>$cfg->email,'kode_pos'=>$cfg->kode_pos,
+    'logo_url'=>\App\Services\SubmissionLetter::logoUrl($cfg)],
+   'initialType'=>$type,'tax'=>$tax]);
  }
  public function submissionStore(Request $r) {
-  $d=$r->validate(['type'=>'required|in:SPOP,LSPOP,MUTASI,PECAH','nop'=>'nullable|required_if:type,PECAH|string|max:30','nama_pemohon'=>'required|string|max:150',
-   'alamat'=>'nullable|string|max:255','telepon'=>'nullable|string|max:30','keterangan'=>'nullable|string|max:2000','data'=>'nullable|array',
-   'data.nama_baru'=>'nullable|string|max:150',
-   // Pecah SPPT (pemecahan, seperti Mutasi/Pemecahan di Next): dasar + minimal 2 bidang hasil pecahan.
-   'data.dasar'=>'nullable|required_if:type,PECAH|in:JUAL_BELI,HIBAH,WARIS',
-   'data.bidang'=>'nullable|required_if:type,PECAH|array|min:2|max:20',
-   'data.bidang.*.nama_wp'=>'required_with:data.bidang|string|max:150',
-   'data.bidang.*.alamat'=>'nullable|string|max:255',
-   'data.bidang.*.luas_tanah'=>'required_with:data.bidang|numeric|min:0|max:10000000',
-   'data.bidang.*.luas_bangunan'=>'nullable|numeric|min:0|max:10000000']);
-  if ($d['type']!=='PECAH') { unset($d['data']['dasar'],$d['data']['bidang']); }
-  if ($d['type']!=='MUTASI') { unset($d['data']['nama_baru']); }
-  $s=Submission::create($d+['code'=>strtoupper($d['type']).'-'.now()->format('Ymd').'-'.strtoupper(Str::random(6))]);
+  $p=\App\Services\SubmissionInput::validate($r);
+  $data=$p['data'];
+  if ($r->hasFile('sket'))
+   $data['sket_path']=$r->file('sket')->store('pengajuan/sket','local');
+  $code=self::submissionCode($p['type']);
+  $s=Submission::create(['code'=>$code,'type'=>$p['type'],'nop'=>$p['nop'],
+   'nama_pemohon'=>$p['nama_pemohon'],'alamat'=>$p['alamat'],
+   'telepon'=>$p['telepon'],'keterangan'=>$p['keterangan'],'data'=>$data]);
   AuditLog::record('SUBMISSION_CREATE','Submission',$s->code,$s->type.' oleh '.$s->nama_pemohon);
   $adminIds=User::where('role','ADMIN')->pluck('id')->all();
   AppNotification::notify($adminIds,'Pengajuan '.$s->type.' masuk',
    $s->code.' oleh '.$s->nama_pemohon,'/pengajuan-masuk');
   PushNotifier::sendToUsers($adminIds,
    'Pengajuan '.$s->type.' masuk',$s->code.' oleh '.$s->nama_pemohon,'/pengajuan-masuk');
-  return back()->with('success','Pengajuan diterima. Kode: '.$s->code);
+  return back()->with('success','Pengajuan diterima. Kode: '.$s->code)
+   ->with('submission_code',$s->code)->with('submission_type',$s->type);
+ }
+ /** Pratinjau dokumen cetak tanpa menyimpan. Error validasi sebagai JSON 422. */
+ public function submissionPreview(Request $r) {
+  try {
+   $p=\App\Services\SubmissionInput::validate($r);
+   $sket=\App\Services\SubmissionInput::sketDataUri($r);
+  } catch (\Illuminate\Validation\ValidationException $e) {
+   return response()->json(['message'=>'Data pengajuan belum lengkap.',
+    'errors'=>$e->errors()],422);
+  }
+  if (!$sket && $r->hasFile('sket')) {
+   $file=$r->file('sket');
+   $sket='data:'.$file->getMimeType().';base64,'.base64_encode(file_get_contents($file->getRealPath()));
+  }
+  $cfg=VillageConfig::current();
+  $html=$p['type']==='SPOP'
+   ? \App\Services\SpopPrint::html($p['data']['spop']??self::legacySpop($p),$cfg,$sket)
+   : \App\Services\SubmissionLetter::html($p,$cfg);
+  return response($html,200,['Content-Type'=>'text/html; charset=UTF-8',
+   'Cache-Control'=>'private, no-store']);
+ }
+ /** Cek status publik dengan kode pengajuan, nama tersensor. */
+ public function submissionStatus(Request $r) {
+  $code=strtoupper(trim((string)$r->query('code','')));
+  $s=$code!==''?Submission::where('code',$code)->first():null;
+  return Inertia::render('Submission/Status',['submission'=>$s?[
+   'code'=>$s->code,'type'=>$s->type,'status'=>$s->status,
+   'catatan_admin'=>$s->catatan_admin,
+   'created_at'=>$s->created_at?->toIso8601String(),
+   'nama_pemohon_tersensor'=>self::maskName($s->nama_pemohon)]:null]);
  }
  public function submissions(Request $r) {
-  return Inertia::render('Submission/Index',['rows'=>Submission::latest()->paginate(25),
-   'filters'=>$r->only(['type','status'])]);
+  $q=trim((string)$r->query('q',''));
+  $rows=Submission::with('processor:id,name')->latest()
+   ->when($r->query('type'),fn($x,$v)=>$v==='LSPOP'
+     ?$x->whereIn('type',['SPOP','LSPOP']):$x->where('type',$v))
+   ->when($r->query('status'),fn($x,$v)=>$x->where('status',$v))
+   ->when($q!=='',function($x) use ($q){
+     $like='%'.str_replace(['\\','%','_'],['\\\\','\\%','\\_'],$q).'%';
+     $x->where(fn($y)=>$y->where('code','like',$like)
+      ->orWhere('nama_pemohon','like',$like)->orWhere('nop','like',$like));
+    })
+   ->paginate(25)->withQueryString();
+  return Inertia::render('Submission/Index',['rows'=>$rows,
+   'filters'=>['type'=>$r->query('type'),'status'=>$r->query('status'),'q'=>$q?:null]]);
  }
  public function submissionProcess(Request $r, Submission $submission) {
   $d=$r->validate(['status'=>'required|in:DIAJUKAN,DIPROSES,SELESAI,DITOLAK','catatan_admin'=>'nullable|string|max:2000']);
   $submission->update($d+['processed_by'=>$r->user()->id]);
-  // MUTASI selesai: terapkan nama pemilik baru bila ada di data
-  if ($submission->type==='MUTASI' && $d['status']==='SELESAI' && $submission->nop && !empty($submission->data['nama_baru'])) {
-   TaxData::where('nop',$submission->nop)->update(['nama_wp'=>$submission->data['nama_baru']]);
+  // MUTASI selesai: terapkan nama pemilik baru (format baru atau lama)
+  // ke data pajak dengan NOP lama.
+  if ($submission->type==='MUTASI' && $d['status']==='SELESAI') {
+   $data=is_array($submission->data)?$submission->data:[];
+   $namaBaru=$data['baru'][0]['nama_wp']??$data['nama_baru']??null;
+   $nopLama=$data['lama']['nop']??$submission->nop;
+   if ($namaBaru && $nopLama)
+    TaxData::where('nop',$nopLama)->update(['nama_wp'=>$namaBaru]);
   }
   AuditLog::record('SUBMISSION_PROCESS','Submission',$submission->code,$d['status'],$r->user()->id);
   return back()->with('success','Pengajuan diperbarui.');
+ }
+ /** Kode pengajuan: awalan jenis dan tanggal, lalu 8 karakter acak. */
+ private static function submissionCode(string $type): string {
+  do {
+   $code=$type.'-'.now('Asia/Jakarta')->format('Ymd').'-'
+    .strtoupper(Str::random(8));
+  } while (Submission::where('code',$code)->exists());
+  return $code;
+ }
+ private static function maskName(string $name): string {
+  $parts=preg_split('/\s+/',trim($name))?:[];
+  if (!$parts) return '';
+  return $parts[0].(count($parts)>1
+   ?' '.implode(' ',array_map(fn($x)=>substr($x,0,1).'.',array_slice($parts,1))):'');
+ }
+ /** SPOP lama tanpa data.spop dirender sebagai formulir dasar. */
+ public static function legacySpop(array $p): array {
+  return ['namaSubjekPajak'=>$p['nama_pemohon']??'','nop'=>$p['nop']??'',
+   'namaPenandatangan'=>$p['nama_pemohon']??''];
  }
  // GIS privat
  public function gis() { return Inertia::render('Gis'); }

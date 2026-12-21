@@ -24,6 +24,10 @@ Route::get('/api/publik/belum-bayar-wilayah',[ParityController::class,'publicReg
 Route::get('/spop',[ModuleController::class,'submissionForm'])->name('spop');
 Route::get('/pengajuan',[ModuleController::class,'submissionForm'])->name('pengajuan');
 Route::post('/pengajuan',[ModuleController::class,'submissionStore'])->middleware('throttle:10,1')->name('submission.store');
+Route::post('/pengajuan/preview',[ModuleController::class,'submissionPreview'])->middleware('throttle:20,1')->name('submission.preview');
+Route::get('/pengajuan/status',[ModuleController::class,'submissionStatus'])->middleware('throttle:30,1')->name('submission.status');
+Route::get('/pengajuan/{code}/cetak',[SubmissionDocController::class,'printPublic'])->middleware('throttle:30,1')->name('submission.print');
+Route::get('/pengajuan/{code}/docx',[SubmissionDocController::class,'docxPublic'])->middleware('throttle:30,1')->name('submission.docx.public');
 
 Route::middleware('guest')->group(function(){
     Route::get('/login',[AuthController::class,'login'])->name('login');
@@ -109,6 +113,7 @@ Route::middleware('auth')->group(function() use ($gateArchive,$gatePush){
             Route::get('/backup/unduh',[BackupController::class,'download'])->name('backup.download');
             Route::post('/backup/restore',[BackupController::class,'restore'])->name('backup.restore');
             Route::get('/pengajuan-masuk/{submission}/docx',[SubmissionDocController::class,'download'])->name('submission.docx');
+            Route::get('/pengajuan-masuk/{submission}/cetak',[SubmissionDocController::class,'printAdmin'])->name('submission.print.admin');
             Route::post('/peta/digitasi',[GisParityController::class,'digitize'])->name('gis.digitize');
             Route::get('/peta/backup',[GisParityController::class,'mapBackup']);
             Route::post('/peta/clear',[GisParityController::class,'mapClear']);

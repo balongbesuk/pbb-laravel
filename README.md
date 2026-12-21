@@ -76,8 +76,17 @@ php artisan test
 - Sinkron Bapenda: `POST /api/check-bapenda` (per NOP, rate-limit) dan bulk
   petugas; halaman cek-bayar Jombang diparsing, lunas di Bapenda otomatis
   melunasi data desa + ledger `BAPENDA_SYNC`. Saklar `enable_bapenda_sync`.
-- SPOP/LSPOP/mutasi/pecah SPPT: menu Layanan Mandiri di frontpage, formulir publik `/spop` + `/pengajuan` (pecah: `/pengajuan?type=PECAH`, dasar jual beli/hibah/waris + daftar bidang hasil pecahan) berkode,
-  admin memproses di Pengajuan Masuk; mutasi selesai menerapkan nama baru.
+- Pengajuan SPPT baru/mutasi/pecah/SPOP (paritas Next.js): formulir publik
+  `/pengajuan` (bawaan BARU, `?type=MUTASI|PECAH|SPOP`) dan `/spop`, validasi
+  server sama seperti Next, pratinjau dokumen cetak `POST /pengajuan/preview`
+  (surat permohonan + surat keterangan desa dua halaman F4, atau formulir
+  SPOP resmi empat halaman, dua halaman untuk tanah kosong), kode pengajuan
+  untuk cek status di `/pengajuan/status?code=...` serta cetak/unduh DOCX
+  berkode (DOCX hanya non-SPOP). Prefill data lama sesudah PIN benar dari
+  portal (`tujuan=mutasi|spop`). Admin memproses di Pengajuan Masuk dengan
+  filter jenis/status/pencarian; mutasi selesai menerapkan nama baru. Kop
+  surat memakai logo, email, dan kode pos desa dari Pengaturan (migrasi
+  `000010`).
 - GIS privat interaktif: peta Leaflet (chunk terpisah, dimuat hanya di
   halaman GIS) menampilkan poligon dari GeoJSON unggahan admin, berwarna
   menurut status bayar tahun berjalan, popup bidang, pencarian nama/NOP.

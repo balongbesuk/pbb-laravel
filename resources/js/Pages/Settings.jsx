@@ -7,7 +7,7 @@ export default function Settings({config}){
   // Saklar baru: belum diatur (null) dianggap aktif, sama seperti default migration.
   enable_archive:config.enable_archive!==false,enable_push:config.enable_push!==false,
   enable_pbb_mobile:config.enable_pbb_mobile!==false,
-  map_center_lat:config.map_center_lat??'',map_center_lng:config.map_center_lng??'',epay_url:config.epay_url??''})
+  map_center_lat:config.map_center_lat??'',map_center_lng:config.map_center_lng??'',epay_url:config.epay_url??'',email:config.email??'',kode_pos:config.kode_pos??''})
  const field=(k,l,type='text',extra={})=><label className="text-sm font-bold">{l}
   <input type={type} className="input mt-1" value={form.data[k]??''} onChange={e=>form.setData(k,e.target.value)} {...extra}/>
   {form.errors[k]&&<span className="block text-rose-600 text-xs font-semibold mt-1">{form.errors[k]}</span>}</label>
@@ -15,7 +15,7 @@ export default function Settings({config}){
  <form onSubmit={e=>{e.preventDefault();form.post('/pengaturan')}} className="card p-6 max-w-3xl">
   <div className="grid sm:grid-cols-2 gap-4">
    {field('nama_desa','Nama Desa')}{field('kecamatan','Kecamatan')}{field('kabupaten','Kabupaten')}{field('nama_kades','Nama Kepala Desa')}
-   {field('alamat_kantor','Alamat Kantor')}{field('tahun_pajak','Tahun Pajak','number')}{field('jatuh_tempo','Jatuh Tempo')}{field('admin_fee','Biaya Admin','number')}
+   {field('alamat_kantor','Alamat Kantor')}{field('email','Email Desa','email',{placeholder:'desa@contoh.id',autoComplete:'email'})}{field('kode_pos','Kode Pos','text',{placeholder:'61471',inputMode:'numeric',maxLength:5})}{field('tahun_pajak','Tahun Pajak','number')}{field('jatuh_tempo','Jatuh Tempo')}{field('admin_fee','Biaya Admin','number')}
    {field('bapenda_url','URL Bapenda')}{field('epay_url','URL EPAY (pembayaran online warga)','url',{placeholder:'https://…',inputMode:'url'})}
    {field('map_center_lat','Pusat Peta: Latitude','number',{step:'any',min:'-90',max:'90',placeholder:'mis. -7.600000',inputMode:'decimal'})}
    {field('map_center_lng','Pusat Peta: Longitude','number',{step:'any',min:'-180',max:'180',placeholder:'mis. 112.200000',inputMode:'decimal'})}

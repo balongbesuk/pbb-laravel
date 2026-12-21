@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react'
-import { Search, MapPin, Ruler, Wallet, User, Printer, Landmark, Info, FileDown, FilePlus2, FileText, Split, CreditCard, History, AlertCircle } from 'lucide-react'
+import { Search, MapPin, Ruler, Wallet, User, Printer, Landmark, Info, FileDown, FilePlus2, FileText, Split, CreditCard, History, AlertCircle, SearchCheck, ArrowLeftRight } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { rp, statusBadge } from '../Layout'
 import PublicMap from './PublicMap'
@@ -89,15 +89,17 @@ export default function Portal({siteKey,turnstileEnabled,results,message,publicM
           <div><div className="text-xs uppercase font-bold text-blue-200">Jatuh Tempo</div><b>{village?.jatuh_tempo} {village?.tahun_pajak}</b></div>
           {item.tanggal_bayar&&<div><div className="text-xs uppercase font-bold text-blue-200">Terbayar</div><b>{item.tanggal_bayar}</b></div>}
         </div>
-        {village?.show_receipt_public&&<div className="p-4 bg-[#050B14]/40 border-t border-white/5 flex flex-col sm:flex-row gap-2">
-          {item.status==='LUNAS'&&<button className="btn btn-green flex-1" onClick={()=>{setPinFor(item);pinForm.setData({id:item.id,pin:'',tujuan:'kwitansi'})}}><Printer size={18}/>Cetak Bukti Lunas</button>}
-          <button className="btn flex-1" onClick={()=>{setPinFor(item);pinForm.setData({id:item.id,pin:'',tujuan:'esppt'})}}><FileDown size={18}/>Unduh E-SPPT {item.tahun}</button></div>}
+        <div className="p-4 bg-[#050B14]/40 border-t border-white/5 flex flex-col sm:flex-row sm:flex-wrap gap-2">
+          {village?.show_receipt_public&&item.status==='LUNAS'&&<button className="btn btn-green flex-1" onClick={()=>{setPinFor(item);pinForm.setData({id:item.id,pin:'',tujuan:'kwitansi'})}}><Printer size={18}/>Cetak Bukti Lunas</button>}
+          {village?.show_receipt_public&&<button className="btn flex-1" onClick={()=>{setPinFor(item);pinForm.setData({id:item.id,pin:'',tujuan:'esppt'})}}><FileDown size={18}/>Unduh E-SPPT {item.tahun}</button>}
+          <button className="btn flex-1" onClick={()=>{setPinFor(item);pinForm.setData({id:item.id,pin:'',tujuan:'mutasi'})}}><ArrowLeftRight size={18}/>Mutasi/Pecah</button>
+          <button className="btn flex-1" onClick={()=>{setPinFor(item);pinForm.setData({id:item.id,pin:'',tujuan:'spop'})}}><FileText size={18}/>SPOP/LSPOP</button></div>
       </article>)}
       <section className="space-y-4">
         <div className="flex items-center gap-4"><div className="h-px flex-1 bg-white/15"/>
         <span className="text-xs font-bold uppercase tracking-wide text-blue-200">Layanan Mandiri</span>
         <div className="h-px flex-1 bg-white/15"/></div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Link href="/pengajuan" title="Pengajuan SPPT PBB Baru" className="flex items-center gap-4 p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-emerald-500/40 transition-all active:scale-[.98]">
             <div className="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center shrink-0"><FilePlus2 className="text-emerald-400"/></div>
             <div><p className="text-xs font-bold uppercase tracking-wide text-emerald-400">Pengajuan Baru</p>
@@ -110,6 +112,10 @@ export default function Portal({siteKey,turnstileEnabled,results,message,publicM
             <div className="w-12 h-12 rounded-xl bg-sky-500/10 flex items-center justify-center shrink-0"><Split className="text-sky-400"/></div>
             <div><p className="text-xs font-bold uppercase tracking-wide text-sky-400">Pecah SPPT</p>
             <p className="text-xs font-medium text-blue-200">Pengajuan Pemecahan Objek Pajak</p></div></Link>
+          <Link href="/pengajuan/status" title="Cek Status Pengajuan" className="flex items-center gap-4 p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-emerald-500/40 transition-all active:scale-[.98]">
+            <div className="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center shrink-0"><SearchCheck className="text-emerald-400"/></div>
+            <div><p className="text-xs font-bold uppercase tracking-wide text-emerald-400">Cek Status Pengajuan</p>
+            <p className="text-xs font-medium text-blue-200">Lihat Proses Pengajuan dengan Kode</p></div></Link>
         </div>
       </section>
       {publicMapEnabled&&<PublicMap/>}
@@ -117,8 +123,8 @@ export default function Portal({siteKey,turnstileEnabled,results,message,publicM
     {pinFor&&<div role="dialog" aria-modal="true" aria-label="Verifikasi PIN NOP" className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" onClick={e=>e.target===e.currentTarget&&setPinFor(null)}>
       <form onSubmit={e=>{e.preventDefault();pinForm.post('/cek/pin')}} className="bg-white text-slate-900 rounded-2xl shadow-md p-6 w-full max-w-sm space-y-4">
         <h2 className="text-xl font-black">Verifikasi PIN NOP</h2>
-        <p className="text-sm font-bold text-emerald-700">{pinForm.data.tujuan==='esppt'?'Untuk unduh E-SPPT':'Untuk cetak kwitansi'}</p>
-        <p className="text-sm text-slate-600">Masukkan 4 digit nomor urut NOP (sebelum digit paling akhir) dari SPPT fisik.</p>
+        <p className="text-sm font-bold text-emerald-700">{{esppt:'Untuk unduh E-SPPT',mutasi:'Untuk pengajuan Mutasi/Pecah SPPT',spop:'Untuk pengajuan SPOP/LSPOP'}[pinForm.data.tujuan]||'Untuk cetak kwitansi'}</p>
+        <p className="text-sm text-slate-600">Masukkan 4 digit nomor urut NOP (sebelum digit paling akhir) dari SPPT fisik.{pinForm.data.tujuan==='mutasi'||pinForm.data.tujuan==='spop'?' Sesudah PIN benar, data objek ini terisi otomatis di formulir pengajuan.':''}</p>
         <input aria-label="PIN 4 digit nomor urut NOP" className="input text-center text-2xl tracking-[.5em]" inputMode="numeric" maxLength={4} value={pinForm.data.pin} onChange={e=>pinForm.setData('pin',e.target.value.replace(/\D/g,''))} autoFocus/>
         {errors.pin&&<p className="text-rose-600 text-sm font-semibold">{errors.pin}</p>}
         <div className="flex gap-2"><button type="button" className="btn btn-light flex-1" onClick={()=>setPinFor(null)}>Batal</button>
