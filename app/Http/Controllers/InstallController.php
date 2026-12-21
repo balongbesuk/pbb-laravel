@@ -9,7 +9,7 @@ class InstallController extends Controller {
  public function index() {
   if (User::exists()) return redirect()->route('login');
   return Inertia::render('Install',['checks'=>[
-   ['label'=>'PHP 8.3+','ok'=>version_compare(PHP_VERSION,'8.3','>=')],
+   ['label'=>'PHP 8.4.1+','ok'=>version_compare(PHP_VERSION,'8.4.1','>=')],
    ['label'=>'Ekstensi pdo_sqlite','ok'=>extension_loaded('pdo_sqlite')],
    ['label'=>'Ekstensi zip (impor massal/backup)','ok'=>extension_loaded('zip')],
    ['label'=>'Folder storage bisa ditulis','ok'=>is_writable(storage_path())],

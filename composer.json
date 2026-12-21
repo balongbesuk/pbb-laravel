@@ -1,12 +1,15 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "balongbesuk/pbb-laravel",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "PBB Manager versi Laravel 13 (pajak bumi dan bangunan desa)",
+    "keywords": [
+        "laravel",
+        "framework"
+    ],
     "license": "MIT",
     "require": {
-        "php": "^8.3",
+        "php": "^8.4.1",
         "inertiajs/inertia-laravel": "^3.8",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",

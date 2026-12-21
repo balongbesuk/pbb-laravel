@@ -49,6 +49,7 @@ class BapendaSync {
   $unpaid=$records->where('payment_status','!=','LUNAS');
   if ($unpaid->isEmpty()) return ['status'=>200,'body'=>['success'=>true,'isPaid'=>true,'message'=>'Data sudah berstatus LUNAS di sistem desa.']];
   $url=$config->bapenda_url ?: self::jombangUrl($clean);
+  if (!PublicHttpsUrl::ok($url)) return ['status'=>502,'body'=>['success'=>false,'error'=>'URL Bapenda tidak valid (wajib HTTPS publik).']];
   try {
    $resp=Http::timeout(20)->withHeaders(['User-Agent'=>'Mozilla/5.0','Accept'=>'text/html'])->get($url);
   } catch (\Throwable $e) {

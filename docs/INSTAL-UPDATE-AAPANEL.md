@@ -8,7 +8,9 @@ butuh Composer maupun Node/npm**. Cukup PHP + ekstrak zip.
 - **PHP 8.4.1+** (Laravel 13 / Symfony 8 memang menuntutnya; PHP 8.3 tidak
   bisa jalan). Di aaPanel: App Store → PHP 8.4, lalu pilih versi itu untuk situs.
 - Ekstensi PHP: `pdo_sqlite`, `sqlite3`, `mbstring`, `xml` (dom/simplexml),
-  `curl`, `zip`, `bcmath`, `fileinfo`, `openssl`, `tokenizer`, `ctype`, `json`.
+  `curl`, `zip`, `bcmath`, `fileinfo`, `openssl`, `tokenizer`, `ctype`, `json`,
+  dan `gd` (tanda tangan PNG/WebP tersemat di kwitansi PDF; tanpa GD hanya
+  tanda tangan JPEG yang tersemat).
   Di aaPanel: PHP 8.4 → Install extensions.
 - Untuk restore backup besar (maks 500 MB): naikkan `upload_max_filesize` dan
   `post_max_size` PHP (mis. `512M`) dan `client_max_body_size 512m;` di config

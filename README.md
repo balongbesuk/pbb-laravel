@@ -24,9 +24,14 @@ belum terhubung ke data produksi, dan tidak mengubah repo utama.
   menurunkan status LUNAS.
 - Pembayaran selalu menulis **payment ledger** dalam transaksi yang sama.
 - Pengguna: CRUD ADMIN, password tidak pernah dikirim ke browser.
-- Pengaturan desa dan backup/restore ZIP: snapshot SQLite konsisten
-  (`VACUUM INTO`), manifest checksum, template env tanpa rahasia, restore
-  tervalidasi + backup keselamatan.
+- Pengaturan desa dan backup/restore ZIP utuh: snapshot SQLite konsisten
+  (`VACUUM INTO`) + seluruh file privat `storage/*` (arsip E-SPPT,
+  avatar/tanda tangan, peta), manifest checksum per file, template env
+  tanpa rahasia. Restore memverifikasi checksum manifest + integritas
+  SQLite, menolak entri traversal/symlink, membuat backup keselamatan utuh
+  dulu, lalu memulihkan database dan file privat (merge: file yang tidak
+  ada di ZIP dipertahankan), tercatat audit `BACKUP_RESTORE`, dan meminta
+  login ulang dengan akun dari backup.
 - Restore juga menerima **Backup Utuh Next.js** (format v1/v2:
   `manifest.json` + `dev.db` Prisma + `uploads/`, `arsip-pbb/`, `maps/`,
   `storage-maps/`). Checksum manifest dan integritas SQLite diverifikasi,
@@ -112,7 +117,10 @@ php artisan test
   + per dusun, filter tahun/status/dusun, unduh Excel `.xlsx` dan PDF
   landscape — keduanya dibuat server tanpa dependensi baru
   (`XlsxWriter`/`SimplePdf`). Kwitansi juga bisa diunduh PDF server
-  (`/kwitansi/{id}/pdf`, aturan PIN/login sama dengan halaman kwitansi).
+  (`/kwitansi/{id}/pdf`, aturan PIN/login sama dengan halaman kwitansi)
+  dengan tanda tangan petugas tersemat sebagai gambar (JPG/PNG/WebP
+  dikonversi JPEG di atas putih via GD bila tersedia; tanpa GD hanya JPEG
+  yang tersemat, kwitansi tetap terbit dengan nama petugas).
 - Push notification Web Push (VAPID, paket `minishlink/web-push`):
   halaman Notifikasi untuk mengaktifkan per perangkat + kirim uji,
   service worker `public/sw.js`, langganan tersimpan per pengguna,
@@ -132,8 +140,8 @@ php artisan test
 - Profil petugas (menu Profil): ubah nama/telepon/password sendiri, unggah
   avatar (maks 2 MB) dan tanda tangan (maks 1 MB, JPG/PNG/WebP tervalidasi).
   File tersimpan privat, hanya tampil untuk pengguna login; tanda tangan
-  petugas tampil di kwitansi web (warga PIN terverifikasi ikut bisa melihatnya
-  di kwitansi itu saja).
+  petugas tampil di kwitansi web dan tersemat di kwitansi PDF (warga PIN
+  terverifikasi ikut bisa melihatnya di kwitansi itu saja).
 - Unduh E-SPPT oleh warga dari portal/kwitansi: verifikasi PIN sama seperti
   kwitansi, hanya arsip terkonfirmasi (CONFIRMED) dengan NOP+tahun cocok yang
   disajikan, rate-limit, tercatat di audit `ESPPT_DOWNLOAD`.
@@ -159,3 +167,26 @@ API mobile belum diuji dengan APK asli di HP (skrip + checklist uji sudah
 siap). Push belum diuji ke perangkat asli (butuh HTTPS + kunci VAPID).
 Parse arsip hanya membaca PDF berlapisan teks asli; foto/PDF pindai
 sengaja tidak di-OCR (jujur `NO_TEXT_LAYER` + koreksi manual).
+
+## Keamanan
+
+Audit akhir 2026-12-21 (kode + dependensi, `composer audit` bersih):
+
+- `composer.json`/`composer.lock` selaras menuntut PHP `^8.4.1`
+  (Laravel 13/Symfony 8); PHP 8.3 memang tidak bisa jalan.
+- Header keamanan semua respons web+api: `nosniff`, `X-Frame-Options:
+  SAMEORIGIN`, `Referrer-Policy: same-origin`, `Permissions-Policy`
+  (kamera/mikrofon/geolokasi mati), HSTS saat HTTPS. CSP belum dipasang
+  karena Turnstile/tile peta/Vite butuh daftar asal per deployment.
+- URL keluar yang bisa diatur (Bapenda, endpoint Web Push) wajib HTTPS
+  publik: IP privat/reserved, `localhost`, dan host `.local`/`.internal`
+  ditolak (`PublicHttpsUrl`, anti-SSRF). Sisa risiko DNS-rebinding TOCTOU
+  diterima; URL Bapenda bawaan tetap domain resmi Jombang.
+- Export CSV menetralkan formula injection (sel diawali `= + - @` diberi
+  awalan kutip).
+- Restore ZIP menolak traversal/symlink dan checksum manifest yang tidak
+  cocok sebelum menyentuh data; backup keselamatan dibuat sebelum swap.
+- Favicon `public/favicon.svg` (rumah navy/emerald), terhubung di halaman
+  dan service worker; `favicon.ico` kosong bawaan sudah dihapus.
+- Belum terbukti di perangkat asli: APK mobile, Web Push HTTPS+VAPID,
+  dan UI browser/HP. Parse arsip hanya PDF berlapisan teks (tanpa OCR).

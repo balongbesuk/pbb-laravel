@@ -20,7 +20,8 @@ class PushController extends Controller {
   $d=$r->validate(['endpoint'=>'required|url|max:500','keys.p256dh'=>'required|string|max:255','keys.auth'=>'required|string|max:255']);
   // endpoint push harus https (localhost untuk uji lokal)
   $host=parse_url($d['endpoint'],PHP_URL_HOST);
-  abort_unless(str_starts_with($d['endpoint'],'https://')||in_array($host,['localhost','127.0.0.1'],true),422,'Endpoint push harus HTTPS.');
+  abort_unless(\App\Services\PublicHttpsUrl::ok($d['endpoint'])
+   ||in_array($host,['localhost','127.0.0.1'],true),422,'Endpoint push harus HTTPS publik.');
   PushSubscription::updateOrCreate(['endpoint'=>$d['endpoint']],[
    'user_id'=>$r->user()->id,'p256dh'=>$d['keys']['p256dh'],'auth'=>$d['keys']['auth'],
    'user_agent'=>mb_substr((string)$r->userAgent(),0,255)]);

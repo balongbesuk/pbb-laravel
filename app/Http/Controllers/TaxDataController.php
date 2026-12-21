@@ -44,7 +44,7 @@ class TaxDataController extends Controller {
   $rows=TaxData::visibleTo($request->user())->orderBy('tahun')->orderBy('nama_wp')->get();
   return response()->streamDownload(function() use($rows){
    $o=fopen('php://output','w'); fputcsv($o,['nop','nama_wp','alamat_objek','luas_tanah','luas_bangunan','ketetapan','denda','pembayaran','sisa_tagihan','tanggal_bayar','tempat_bayar','tahun','dusun','rt','rw','payment_status'],';');
-   foreach($rows as $t) fputcsv($o,[$t->nop,$t->nama_wp,$t->alamat_objek,$t->luas_tanah,$t->luas_bangunan,$t->ketetapan,$t->denda,$t->pembayaran,$t->sisa_tagihan,$t->tanggal_bayar?->format('Y-m-d'),$t->tempat_bayar,$t->tahun,$t->dusun,$t->rt,$t->rw,$t->payment_status],';');
+   foreach($rows as $t) fputcsv($o,array_map(fn($v)=>is_string($v)&&preg_match('/^[=+\-@\t\r]/',$v)?"'".$v:$v,[$t->nop,$t->nama_wp,$t->alamat_objek,$t->luas_tanah,$t->luas_bangunan,$t->ketetapan,$t->denda,$t->pembayaran,$t->sisa_tagihan,$t->tanggal_bayar?->format('Y-m-d'),$t->tempat_bayar,$t->tahun,$t->dusun,$t->rt,$t->rw,$t->payment_status]),';');
    fclose($o);
   },'data-pajak.csv',['Content-Type'=>'text/csv']);
  }

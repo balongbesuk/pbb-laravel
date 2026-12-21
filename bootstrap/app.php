@@ -13,7 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [\App\Http\Middleware\HandleInertiaRequests::class]);
+        $middleware->web(append: [\App\Http\Middleware\HandleInertiaRequests::class,\App\Http\Middleware\SecurityHeaders::class]);
+        $middleware->api(append: [\App\Http\Middleware\SecurityHeaders::class]);
         $middleware->alias(['role'=>\App\Http\Middleware\EnsureRole::class,'password.changed'=>\App\Http\Middleware\EnsurePasswordChanged::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
