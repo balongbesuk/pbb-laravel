@@ -37,12 +37,12 @@ export default function Layout({children,title,subtitle,actions}) {
         </div>
         <div className="ml-auto flex items-center gap-1">
           <Link href="/notifikasi" className="topbar-btn relative" aria-label="Notifikasi"><Bell size={19}/>
-            {notificationsUnread>0&&<span className="absolute top-1 right-1 bg-rose-600 text-white text-[11px] font-extrabold rounded-full px-1.5 py-px">{notificationsUnread}</span>}</Link>
+            {notificationsUnread>0&&<span className="absolute top-1 right-1 bg-rose-600 text-white text-xs font-extrabold rounded-full px-1.5 py-px">{notificationsUnread}</span>}</Link>
           <div className="topbar-user pl-2">
             {u?.has_avatar?<img src={`/avatar/${u.id}`} alt="" width={32} height={32} className="w-8 h-8 rounded-full object-cover"/>
               :<div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-900 grid place-items-center font-extrabold">{(u?.name||'?').slice(0,1).toUpperCase()}</div>}
             <div className="hidden md:block leading-tight"><div className="font-bold">{u?.name}</div>
-              <div className="text-[11px] uppercase tracking-wide text-emerald-200">{u?.role}</div></div>
+              <div className="text-xs uppercase tracking-wide text-emerald-200">{u?.role}</div></div>
           </div>
           <button onClick={()=>router.post('/logout')} className="topbar-btn"><LogOut size={18}/><span className="hidden sm:inline">Keluar</span></button>
         </div>

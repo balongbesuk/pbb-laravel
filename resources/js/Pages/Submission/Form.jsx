@@ -385,7 +385,7 @@ export default function Form({village: villageProp,initialType,tax=null,flash: f
   const header=<>
     <div className="gov-strip"><div className="wrap">
       <span><b>Desa {village.nama_desa}</b>{village.kecamatan?` · Kecamatan ${village.kecamatan}`:''}{village.kabupaten?` · ${village.kabupaten}`:''}</span>
-      <span className="ml-auto">Layanan pengajuan PBB</span>
+      <span className="sm:ml-auto">Layanan pengajuan PBB</span>
     </div></div>
     <header className="masthead"><div className="wrap">
       {village.logo_url

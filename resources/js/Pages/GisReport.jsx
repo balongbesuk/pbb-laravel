@@ -56,14 +56,14 @@ export default function GisReport(props) {
 
   return <Layout title={`Laporan GIS${tahun ? ' ' + tahun : ''}`}><Head title="Laporan GIS" />
     <div className="card p-5 mb-5 flex flex-wrap items-center gap-3">
-      <div className="mr-auto min-w-48">
+      <div className="mr-auto w-full sm:w-auto sm:min-w-48">
         <div className="text-xs font-bold uppercase tracking-wide text-slate-600">Realisasi bidang terpetakan</div>
         <div className="text-3xl font-extrabold mt-1">{persen}% <span className="text-base text-slate-600 font-bold">
           ({totals.lunas}/{totals.total} WP lunas)</span></div>
         <div className="text-sm text-slate-600 mt-1">Terbayar {rp(totals.terbayar)} dari target {rp(totals.target)} · sisa {rp(totals.sisa)}</div>
       </div>
-      <Link href="/peta" className="btn btn-light">Buka Peta GIS</Link>
-      {exports_.map(([label, href]) => <a key={label} className="btn btn-green" href={href}>{label}</a>)}
+      <Link href="/peta" className="btn btn-light flex-1 sm:flex-none">Buka Peta GIS</Link>
+      {exports_.map(([label, href]) => <a key={label} className="btn btn-green flex-1 sm:flex-none" href={href}>{label}</a>)}
     </div>
 
     <div className="flex flex-wrap gap-2 mb-4" role="tablist" aria-label="Kelompok laporan GIS">

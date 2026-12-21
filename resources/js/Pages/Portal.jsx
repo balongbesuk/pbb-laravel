@@ -43,7 +43,7 @@ export default function Portal({siteKey,turnstileEnabled,results,message,publicM
     <Head title="Cek Status PBB"/>
     <div className="gov-strip"><div className="wrap">
       <span><b>{desa}</b>{wilayah?` · ${wilayah}`:''}</span>
-      <span className="ml-auto">Pajak Bumi dan Bangunan tahun {village?.tahun_pajak}</span>
+      <span className="sm:ml-auto">Pajak Bumi dan Bangunan tahun {village?.tahun_pajak}</span>
     </div></div>
     <header className="masthead"><div className="wrap">
       {village?.logo_url

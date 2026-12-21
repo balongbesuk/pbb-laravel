@@ -57,10 +57,10 @@ export default function Index({rows,filters,tahun,dusunList,penarikList}){
    <span>Ketetapan halaman ini <b className="money">{rp(shownKetetapan)}</b></span>
    <span>Sisa halaman ini <b className="money text-amber-900">{rp(shownSisa)}</b></span>
   </div>
-  <div className="table-wrap"><table className="table">
+  <div className="table-wrap"><table className="table table-wide">
    <thead><tr><th><span className="sr-only">Pilih</span></th><th>Wajib Pajak</th><th>Wilayah</th><th className="!text-right">Ketetapan</th><th className="!text-right">Sisa</th><th>Status</th><th>Petugas</th><th>Aksi</th></tr></thead>
    <tbody>{rows.data.map(t=><tr key={t.id}>
-    <td>{role!=='PENGGUNA'&&<input type="checkbox" aria-label={`Pilih ${t.nama_wp}`} checked={selected.includes(t.id)} onChange={e=>setSelected(e.target.checked?[...selected,t.id]:selected.filter(x=>x!==t.id))}/>}</td>
+    <td>{role!=='PENGGUNA'&&<label className="check-cell"><input type="checkbox" aria-label={`Pilih ${t.nama_wp}`} checked={selected.includes(t.id)} onChange={e=>setSelected(e.target.checked?[...selected,t.id]:selected.filter(x=>x!==t.id))}/></label>}</td>
     <td><Link href={'/data-pajak/'+t.id} className="font-bold text-emerald-900 hover:underline">{t.nama_wp}</Link>
      <div className="text-xs text-slate-600"><span className="whitespace-nowrap">{t.nop}</span><br/>{t.alamat_objek}</div></td>
     <td className="whitespace-nowrap">{t.dusun}<div className="text-xs text-slate-600">RT {t.rt} RW {t.rw}</div></td>

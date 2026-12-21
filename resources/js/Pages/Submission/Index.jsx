@@ -158,11 +158,11 @@ export default function Index({rows,filters={}}){
             const open=openId===s.id, d=draft(s)
             return <Fragment key={s.id}>
               <tr>
-                <td className="font-mono font-bold">{s.code}</td>
+                <td className="font-mono font-bold whitespace-nowrap">{s.code}</td>
                 <td>{typeLabel(s.type)}</td>
                 <td><span className="font-semibold">{s.nama_pemohon}</span>
                   {s.telepon&&<span className="block text-xs text-slate-600">{s.telepon}</span>}</td>
-                <td className="font-mono">{s.nop||'-'}</td>
+                <td className="font-mono whitespace-nowrap">{s.nop||'-'}</td>
                 <td><span className={`badge ${statusClass(s.status)}`}>{s.status}</span></td>
                 <td className="whitespace-nowrap">{fmtDate(s.created_at)}</td>
                 <td><div className="flex flex-wrap gap-1">

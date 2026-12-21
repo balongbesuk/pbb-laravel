@@ -44,14 +44,14 @@ export default function Assignment({filters,preview,dusunList,rtList,rwList,pena
     </div>
    </div>}
   </div>
-  {preview&&<div className="card overflow-x-auto"><table className="w-full min-w-[760px]">
-   <thead><tr><th><input type="checkbox" aria-label="Pilih semua tampil"
+  {preview&&<div className="card overflow-x-auto"><table className="table">
+   <thead><tr><th><label className="check-cell"><input type="checkbox" aria-label="Pilih semua tampil"
      checked={preview.rows.length>0&&selected.length===preview.rows.length}
-     onChange={e=>setSelected(e.target.checked?preview.rows.map(t=>t.id):[])}/></th>
+     onChange={e=>setSelected(e.target.checked?preview.rows.map(t=>t.id):[])}/></label></th>
     <th>Wajib Pajak</th><th>Wilayah</th><th>Status</th><th>Penarik Sekarang</th></tr></thead>
    <tbody>{preview.rows.map(t=><tr key={t.id} className="hover:bg-slate-50">
-    <td><input type="checkbox" checked={selected.includes(t.id)}
-      onChange={e=>setSelected(e.target.checked?[...selected,t.id]:selected.filter(x=>x!==t.id))}/></td>
+    <td><label className="check-cell"><input type="checkbox" checked={selected.includes(t.id)}
+      onChange={e=>setSelected(e.target.checked?[...selected,t.id]:selected.filter(x=>x!==t.id))}/></label></td>
     <td className="font-bold">{t.nama_wp}<div className="text-xs text-slate-500 font-normal">{t.nop}</div></td>
     <td>{t.dusun}<div className="text-xs text-slate-500">RT {t.rt} RW {t.rw}</div></td>
     <td>{statusBadge(t.payment_status)}</td><td>{t.penarik?.name||'-'}</td></tr>)}

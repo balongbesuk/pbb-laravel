@@ -78,8 +78,8 @@ export default function RegionUnpaidDialog({ region, endpoint, onClose }) {
   return <div className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4"
     role="dialog" aria-modal="true" aria-label={`Detail WP belum bayar ${region.title || ''}`}
     onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-    <div className="bg-white text-slate-950 w-full sm:max-w-4xl max-h-[92vh] sm:max-h-[85vh] rounded-t-xl sm:rounded-xl  overflow-hidden flex flex-col">
-      <div className="p-5 sm:p-8 pb-4 bg-slate-50">
+    <div className="bg-white text-slate-950 w-full sm:max-w-4xl max-h-[92dvh] sm:max-h-[85dvh] rounded-t-xl sm:rounded-xl  overflow-hidden flex flex-col">
+      <div className="p-4 sm:p-8 pb-4 bg-slate-50">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="min-w-0">
             <h3 className="text-xl sm:text-2xl font-extrabold tracking-tight uppercase leading-tight">{region.title}</h3>
@@ -109,7 +109,7 @@ export default function RegionUnpaidDialog({ region, endpoint, onClose }) {
         </div>
       </div>
 
-      <div className="px-5 sm:px-8 pb-8 overflow-y-auto" onScroll={onScroll}>
+      <div className="px-4 sm:px-8 pb-8 overflow-y-auto" onScroll={onScroll}>
         {loading && !data.length ? <div className="py-20 text-center">
             <p role="status" className="text-sm font-bold text-slate-600">Memuat data…</p>
           </div>

@@ -4,7 +4,7 @@ export default function Show({tax,ledger}){
  const {auth}=usePage().props
  const form=useForm({payment_status:tax.payment_status,pembayaran:tax.pembayaran,tanggal_bayar:tax.tanggal_bayar||'',tempat_bayar:tax.tempat_bayar||''})
  return <Layout title={tax.nama_wp}><Head title={tax.nama_wp}/>
- <Link href="/data-pajak" className="text-emerald-700 font-bold">← Data Pajak</Link>
+ <Link href="/data-pajak" className="action-link text-emerald-700 font-bold">← Data Pajak</Link>
  <div className="grid lg:grid-cols-3 gap-6 mt-4">
   <section className="card p-6 space-y-3 lg:col-span-1">
    <div className="flex justify-between gap-2"><span className="text-xs font-bold tracking-wide text-slate-600">{tax.nop}</span>{statusBadge(tax.payment_status)}</div>

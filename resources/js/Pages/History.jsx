@@ -51,20 +51,20 @@ export default function History({ ledger, filters = {}, summary, tahun }) {
     <form onSubmit={apply} className="card p-4 mb-4 flex flex-wrap gap-3 items-end">
       <label className="text-sm font-semibold flex-1 min-w-48">Cari nama / NOP
         <input aria-label="Cari nama atau NOP" className="input mt-1" placeholder="Cari nama / NOP…" value={f.q} onChange={set('q')} /></label>
-      <label className="text-sm font-semibold">Status
-        <select aria-label="Filter status" className="input mt-1 !w-44" value={f.status} onChange={set('status')}>
+      <label className="text-sm font-semibold flex-1 min-w-40">Status
+        <select aria-label="Filter status" className="input mt-1" value={f.status} onChange={set('status')}>
           <option value="">Semua status</option><option value="LUNAS">Lunas</option>
           <option value="BELUM_LUNAS">Belum Lunas</option><option value="TIDAK_TERBIT">Tidak Terbit</option>
           <option value="SUSPEND">Sengketa</option></select></label>
-      <label className="text-sm font-semibold">Tahun
-        <input type="number" aria-label="Filter tahun" className="input mt-1 !w-28" value={f.tahun} onChange={set('tahun')} /></label>
-      <label className="text-sm font-semibold">Sumber
-        <input aria-label="Filter sumber" className="input mt-1 !w-36" placeholder="Semua" value={f.source} onChange={set('source')} /></label>
-      <label className="text-sm font-semibold">Dari
-        <input type="date" aria-label="Tanggal dari" className="input mt-1 !w-44" value={f.dari} onChange={set('dari')} /></label>
-      <label className="text-sm font-semibold">Sampai
-        <input type="date" aria-label="Tanggal sampai" className="input mt-1 !w-44" value={f.sampai} onChange={set('sampai')} /></label>
-      <button className="btn btn-green">Terapkan</button>
+      <label className="text-sm font-semibold w-28">Tahun
+        <input type="number" aria-label="Filter tahun" className="input mt-1" value={f.tahun} onChange={set('tahun')} /></label>
+      <label className="text-sm font-semibold flex-1 min-w-32">Sumber
+        <input aria-label="Filter sumber" className="input mt-1" placeholder="Semua" value={f.source} onChange={set('source')} /></label>
+      <label className="text-sm font-semibold flex-1 min-w-40">Dari
+        <input type="date" aria-label="Tanggal dari" className="input mt-1" value={f.dari} onChange={set('dari')} /></label>
+      <label className="text-sm font-semibold flex-1 min-w-40">Sampai
+        <input type="date" aria-label="Tanggal sampai" className="input mt-1" value={f.sampai} onChange={set('sampai')} /></label>
+      <button className="btn btn-green flex-1 sm:flex-none">Terapkan</button>
       <Link href="/riwayat" className="btn btn-light">Reset</Link>
     </form>
 

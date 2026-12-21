@@ -70,7 +70,7 @@ export default function Dashboard({stats,perDusun,ledger,tahun,trend,trend12,per
 
     <section className="panel" aria-label="Realisasi per dusun">
      <div className="panel-head"><h2>Realisasi per dusun</h2>
-      <Link className="ml-auto font-semibold text-emerald-800" href="/laporan-gis">Laporan GIS</Link></div>
+      <Link className="action-link ml-auto font-semibold text-emerald-800" href="/laporan-gis">Laporan GIS</Link></div>
      <div className="panel-body !py-2">
       <RegionRows rows={perDusun} labelKey="dusun" prefix=""/>
      </div>
@@ -98,7 +98,7 @@ export default function Dashboard({stats,perDusun,ledger,tahun,trend,trend12,per
 
     <section className="panel" aria-label="Pembayaran terakhir">
      <div className="panel-head"><h2>Pembayaran terakhir</h2>
-      <Link className="ml-auto font-semibold text-emerald-800" href="/riwayat">Riwayat</Link></div>
+      <Link className="action-link ml-auto font-semibold text-emerald-800" href="/riwayat">Riwayat</Link></div>
      <ul className="divide-y divide-slate-200">
       {ledgerRows.map(l=><li key={l.id} className="px-4 py-3 flex justify-between gap-3">
        <div className="min-w-0"><b className="break-words">{l.nama_wp}</b>

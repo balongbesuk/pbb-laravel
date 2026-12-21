@@ -44,19 +44,19 @@ export default function Archive({ rows }) {
   const admin = auth.user.role === 'ADMIN'
   return <Layout title="Arsip E-SPPT"><Head title="Arsip" />
     {admin && <form onSubmit={e => { e.preventDefault(); f.post('/arsip') }} className="card p-5 mb-5 flex gap-3 flex-wrap items-end">
-      <label className="block text-sm font-bold">File arsip<input type="file" className="block mt-1" accept=".pdf,.jpg,.jpeg,.png" onChange={e => f.setData('file', e.target.files[0])} /></label>
+      <label className="block text-sm font-bold w-full sm:w-auto">File arsip<input type="file" className="block mt-1 max-w-full" accept=".pdf,.jpg,.jpeg,.png" onChange={e => f.setData('file', e.target.files[0])} /></label>
       <label className="block text-sm font-bold w-full sm:w-56">NOP arsip (opsional)<input className="input mt-1" placeholder="NOP bila diketahui" onChange={e => f.setData('nop', e.target.value)} /></label>
       <label className="block text-sm font-bold w-full sm:w-36">Tahun arsip (opsional)<input className="input mt-1" placeholder="Tahun pajak" type="number" onChange={e => f.setData('tahun', e.target.value)} /></label>
       <button className="btn btn-green" disabled={!f.data.file}>Unggah Arsip</button></form>}
     {admin && <form onSubmit={e => { e.preventDefault(); bulk.post('/arsip-massal') }} className="card p-5 mb-5 flex gap-3 flex-wrap items-end">
-      <label className="block text-sm font-bold">Impor massal (PDF/ZIP)<input type="file" className="block mt-1" multiple accept=".pdf,.zip" onChange={e => bulk.setData('files', [...e.target.files])} /></label>
+      <label className="block text-sm font-bold w-full sm:w-auto">Impor massal (PDF/ZIP)<input type="file" className="block mt-1 max-w-full" multiple accept=".pdf,.zip" onChange={e => bulk.setData('files', [...e.target.files])} /></label>
       <button className="btn btn-green" disabled={!bulk.data.files.length || bulk.processing}>Impor PDF/ZIP</button>
       <span className="text-sm text-slate-500">Banyak PDF SPPT sekaligus atau satu ZIP; duplikat dilewati, hasil parse jadi draf pratinjau.</span></form>}
     <div className="card overflow-x-auto"><table className="table"><thead><tr><th>File</th><th>NOP</th><th>Tahun</th><th>Ukuran</th><th>Parse PDF</th><th></th></tr></thead>
       <tbody>{rows.data.map(a => {
         const [label, cls] = BADGE[a.scan_status] || BADGE.NO_TEXT_LAYER
         return <>
-          <tr key={a.id}><td>{a.nama_file}</td><td>{a.nop || '-'}</td><td>{a.tahun || '-'}</td><td>{Math.round(a.size / 1024)} KB</td>
+          <tr key={a.id}><td className="break-all">{a.nama_file}</td><td className="whitespace-nowrap">{a.nop || '-'}</td><td>{a.tahun || '-'}</td><td>{Math.round(a.size / 1024)} KB</td>
             <td><span className={`badge ${cls}`}>{label}</span>
               {a.review_status !== 'CONFIRMED' && <span className="badge bg-amber-100 text-amber-800 ml-1">Menunggu koreksi</span>}
               {a.detected_nop && <div className="text-xs text-slate-600 mt-1">Terdeteksi: {a.detected_nop}{a.detected_tahun ? ` · ${a.detected_tahun}` : ''}{a.detected_nama ? ` · ${a.detected_nama}` : ''}{a.detected_nominal ? ` · Rp${Number(a.detected_nominal).toLocaleString('id-ID')}` : ''}</div>}</td>

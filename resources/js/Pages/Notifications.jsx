@@ -59,14 +59,14 @@ export default function Notifications({ items, unreadCount, configured, publicKe
           onClick={()=>router.post('/notifikasi/baca-semua',{},{preserveScroll:true})}>Tandai Semua Dibaca</button>}
       </div>
       <div className="divide-y divide-slate-100">
-        {items.data.map(n=><div key={n.id} className={`py-3 flex gap-3 ${n.read_at?'text-slate-600':''}`}>
+        {items.data.map(n=><div key={n.id} className={`py-3 flex flex-col gap-2 sm:flex-row sm:gap-3 ${n.read_at?'text-slate-600':''}`}>
           <div className="flex-1">
-            <button className="font-bold text-left hover:underline"
+            <button className="font-bold text-left hover:underline inline-flex items-center min-h-11"
               onClick={()=>router.post(`/notifikasi/${n.id}/baca`,{buka:1})}>{n.title}</button>
             {n.body&&<p className="text-sm text-slate-600">{n.body}</p>}
             <p className="text-xs text-slate-500">{new Date(n.created_at).toLocaleString('id-ID')}{n.read_at?' · sudah dibaca':''}</p>
           </div>
-          {!n.read_at&&<button className="btn btn-light !px-3 text-sm self-start"
+          {!n.read_at&&<button className="btn btn-light !px-3 text-sm self-start sm:self-start"
             onClick={()=>router.post(`/notifikasi/${n.id}/baca`,{},{preserveScroll:true})}>Tandai Dibaca</button>}
         </div>)}
         {!items.data.length&&<p className="text-slate-500 py-4">Belum ada notifikasi. Transfer WP, pengajuan masuk, dan penugasan wilayah akan muncul di sini.</p>}

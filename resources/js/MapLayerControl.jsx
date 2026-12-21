@@ -148,14 +148,14 @@ export function buildRegionLayers(L, geo, stats, show, { onDetail = null, isMobi
   return group
 }
 
-const btnBase = 'flex flex-col items-center justify-center p-3 min-h-11 min-w-11 transition-all active:scale-95'
+const btnBase = 'flex flex-col items-center justify-center p-2 sm:p-3 min-h-11 min-w-11 transition-all active:scale-95'
 const btnOff = 'bg-white text-slate-600 hover:bg-slate-50'
 
 // Panel kontrol vertikal kiri-atas seperti Next.js: satelit, grup DS/DN/RW/RT,
 // Blok, WP (petugas saja), digitasi (petugas + WP aktif).
 export function NextLayerPanel({ layers, digitize = null, onZoom = null }) {
   const { show, toggle, isPublic } = layers
-  return <div className="absolute top-3 left-3 z-[450] flex flex-col gap-3" aria-label="Layer peta">
+  return <div className="absolute top-3 left-3 z-[450] flex flex-col gap-2 sm:gap-3" aria-label="Layer peta">
     {onZoom && <div className="flex flex-col bg-white rounded-xl shadow-sm overflow-hidden">
       <button onClick={() => onZoom(1)} title="Zoom In" aria-label="Zoom In" className="p-2.5 min-h-11 min-w-11 text-slate-600 hover:bg-slate-50 transition-colors border-b border-slate-100">
         <svg className="w-5 h-5 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg></button>
@@ -195,7 +195,7 @@ export function NextLayerPanel({ layers, digitize = null, onZoom = null }) {
 
 // Legenda Status Bayar kanan-atas, sama persis Next.js.
 export function NextMapLegend() {
-  return <div className="absolute top-3 right-3 z-[450] bg-white p-4 sm:p-5 rounded-xl shadow-sm border border-slate-200 min-w-[120px] sm:min-w-[160px]">
+  return <div className="absolute top-3 right-3 z-[450] bg-white p-3 sm:p-5 rounded-xl shadow-sm border border-slate-200 min-w-[120px] sm:min-w-[160px]">
     <div className="text-xs font-bold text-slate-600 uppercase tracking-wide mb-3 text-center">Status Bayar</div>
     <div className="flex flex-col gap-2">
       {[['Sangat Baik', '#10b981'], ['Cukup', '#eab308'], ['Buruk', '#ef4444']].map(([label, c]) =>

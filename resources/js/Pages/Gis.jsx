@@ -266,15 +266,15 @@ export default function Gis() {
   return <Layout title="Peta GIS (Privat)"><Head title="GIS" />
     <div className="card p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-3 mb-3">
-        <p className="font-semibold mr-auto">{info}</p>
-        <form onSubmit={search} className="flex gap-2 flex-1 sm:flex-none min-w-0">
+        <p className="font-semibold w-full sm:w-auto sm:mr-auto">{info}</p>
+        <form onSubmit={search} className="flex gap-2 w-full sm:w-auto min-w-0">
           <input aria-label="Cari nama atau NOP di peta" className="input flex-1 min-w-0 sm:!w-56" placeholder="Cari nama / NOP" value={query} onChange={e => setQuery(e.target.value)} />
           <button className="btn">Cari</button>
         </form>
       </div>
       <div className="flex flex-wrap items-center gap-2 mb-3" aria-label="Tampilan peta">
         <button className={chip(heatmap)} aria-pressed={heatmap} onClick={() => setHeatmap(v => !v)}>Heatmap tunggakan</button>
-        <span className="flex flex-wrap gap-2 ml-auto">
+        <span className="flex flex-wrap gap-2 sm:ml-auto">
           <a className="btn btn-light !min-h-11" href="/peta/export-gpx">Export GPX</a>
           <Link className="btn btn-light !min-h-11" href="/laporan-gis">Laporan GIS</Link>
         </span>
@@ -293,18 +293,18 @@ export default function Gis() {
       {digitizing && <div className="flex flex-wrap items-end gap-3 mb-3 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3">
         <span className="font-semibold w-full sm:w-auto sm:mr-auto">Digitasi poligon baru: {digitizeCount} titik
           <span className="block text-xs font-normal text-slate-600">Klik peta untuk menambah titik. Isi nama/NOP bila sudah diketahui.</span></span>
-        <label className="text-sm font-semibold">Nama WP
-          <input aria-label="Nama WP poligon baru" className="input mt-1 !w-48" value={digitizeForm.nama}
+        <label className="text-sm font-semibold flex-1 min-w-40">Nama WP
+          <input aria-label="Nama WP poligon baru" className="input mt-1" value={digitizeForm.nama}
             onChange={e => setDigitizeForm({ ...digitizeForm, nama: e.target.value })} placeholder="Nama pemilik" /></label>
-        <label className="text-sm font-semibold">NOP
-          <input aria-label="NOP poligon baru" className="input mt-1 !w-48" value={digitizeForm.nop}
+        <label className="text-sm font-semibold flex-1 min-w-40">NOP
+          <input aria-label="NOP poligon baru" className="input mt-1" value={digitizeForm.nop}
             onChange={e => setDigitizeForm({ ...digitizeForm, nop: e.target.value })} placeholder="NOP (opsional)" /></label>
         <button className="btn btn-light" onClick={undoDigitizePoint} disabled={!digitizeCount}>Hapus Titik Terakhir</button>
         <button className="btn btn-green" onClick={saveDigitize} disabled={digitizeCount < 3 || savingDigitize}>
           {savingDigitize ? 'Menyimpan…' : 'Simpan Poligon Baru'}</button>
         <button className="btn" onClick={() => { cancelDigitize(); setInfo('Digitasi dibatalkan.') }}>Batal</button>
       </div>}
-      <div className="relative w-full rounded-xl border border-slate-200 overflow-hidden" style={{ height: '65vh', minHeight: 380 }}>
+      <div className="relative w-full rounded-xl border border-slate-200 overflow-hidden" style={{ height: 'min(62dvh, 620px)', minHeight: 340 }}>
         <div ref={mapRef} className="absolute inset-0 z-0" />
         <NextLayerPanel layers={layers}
           onZoom={d => d > 0 ? mapObjRef.current?.zoomIn() : mapObjRef.current?.zoomOut()}
@@ -313,7 +313,7 @@ export default function Gis() {
       </div>
       {detail && <RegionUnpaidDialog region={detail} endpoint="/api-peta/belum-bayar-petugas" onClose={() => setDetail(null)} />}
       <p className="text-sm text-slate-600 mt-3">DS Desa · DN Dusun · RW · RT · ikon peta = Blok PBB · WP = bidang per wajib pajak (petugas saja). Peta dasar OpenStreetMap, satelit Esri World Imagery.</p>
-      {isAdmin && <form onSubmit={e => { e.preventDefault(); f.post('/peta/upload') }} className="flex gap-3 flex-wrap mt-3">
+      {isAdmin && <form onSubmit={e => { e.preventDefault(); f.post('/peta/upload') }} className="flex gap-3 flex-wrap items-center mt-3">
         <input type="file" accept=".json,.geojson" onChange={e => f.setData('file', e.target.files[0])} />
         <button className="btn btn-green" disabled={!f.data.file}>Unggah GeoJSON (bidang WP / batas wilayah)</button></form>}
     </div></Layout>

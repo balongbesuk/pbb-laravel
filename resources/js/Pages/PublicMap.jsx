@@ -69,7 +69,7 @@ export default function PublicMap() {
 
   return <div className="panel overflow-hidden">
     <p className="px-4 py-3 text-sm text-slate-700 border-b border-slate-200" role="status">{info}</p>
-    <div className="relative w-full overflow-hidden" style={{ height: '58vh', minHeight: 360 }}>
+    <div className="relative w-full overflow-hidden" style={{ height: 'min(58dvh, 560px)', minHeight: 320 }}>
       <div ref={mapRef} className="absolute inset-0 z-0" />
       <NextLayerPanel layers={layers} onZoom={d => d > 0 ? mapObjRef.current?.zoomIn() : mapObjRef.current?.zoomOut()} />
       <NextMapLegend />

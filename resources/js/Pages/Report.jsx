@@ -9,15 +9,15 @@ export default function Report({ summary, perDusun, tahun, filters, dusunList })
     ['Target', rp(summary.target)], ['Terbayar', rp(summary.terbayar)], ['Sisa', rp(summary.sisa)]]
   return <Layout title="Laporan PBB"><Head title="Laporan" />
     <form onSubmit={apply} className="card p-5 mb-5 flex gap-3 flex-wrap items-end">
-      <label className="text-sm font-semibold">Tahun<input type="number" className="input mt-1 !w-28" value={f.tahun} onChange={e => setF({ ...f, tahun: e.target.value })} /></label>
-      <label className="text-sm font-semibold">Status<select className="input mt-1 !w-44" value={f.status} onChange={e => setF({ ...f, status: e.target.value })}>
+      <label className="text-sm font-semibold w-full sm:w-auto">Tahun<input type="number" className="input mt-1 sm:!w-28" value={f.tahun} onChange={e => setF({ ...f, tahun: e.target.value })} /></label>
+      <label className="text-sm font-semibold w-full sm:w-auto">Status<select className="input mt-1 sm:!w-44" value={f.status} onChange={e => setF({ ...f, status: e.target.value })}>
         <option value="">Semua</option><option value="LUNAS">Lunas</option><option value="BELUM_LUNAS">Belum Lunas</option>
         <option value="TIDAK_TERBIT">Tidak Terbit</option><option value="SUSPEND">Sengketa</option></select></label>
-      <label className="text-sm font-semibold">Dusun<select className="input mt-1 !w-44" value={f.dusun} onChange={e => setF({ ...f, dusun: e.target.value })}>
+      <label className="text-sm font-semibold w-full sm:w-auto">Dusun<select className="input mt-1 sm:!w-44" value={f.dusun} onChange={e => setF({ ...f, dusun: e.target.value })}>
         <option value="">Semua</option>{dusunList.map(d => <option key={d} value={d}>{d}</option>)}</select></label>
-      <button className="btn">Terapkan</button>
-      <a className="btn btn-green" href={`/laporan/excel?${qs}`}>Unduh Excel</a>
-      <a className="btn" href={`/laporan/pdf?${qs}`}>Unduh PDF</a>
+      <button className="btn flex-1 sm:flex-none">Terapkan</button>
+      <a className="btn btn-green flex-1 sm:flex-none" href={`/laporan/excel?${qs}`}>Unduh Excel</a>
+      <a className="btn flex-1 sm:flex-none" href={`/laporan/pdf?${qs}`}>Unduh PDF</a>
     </form>
     <div className="grid grid-cols-2 lg:grid-cols-6 gap-3 mb-5">
       {cards.map(([k, v]) => <div key={k} className="card p-4"><div className="text-xs uppercase tracking-wide text-slate-500 font-bold">{k}</div>

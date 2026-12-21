@@ -15,14 +15,14 @@ export default function Login(){
      <div className="text-sm text-emerald-100">{desa}{wilayah?` · ${wilayah}`:''}</div></div>
    </div>
    <div>
-    <h1 className="text-3xl sm:text-4xl font-extrabold leading-tight max-w-md">Ruang kerja petugas PBB {desa}</h1>
+    <h1 className="text-[1.4rem] sm:text-4xl font-extrabold leading-tight max-w-md">Ruang kerja petugas PBB {desa}</h1>
     <p className="mt-3 text-emerald-100 max-w-md">Kelola data pajak, catat pembayaran, pantau realisasi per wilayah, dan proses pengajuan warga.</p>
     <dl className="hero-facts">
      <div><dt>Tahun pajak</dt><dd>{village?.tahun_pajak||'-'}</dd></div>
      <div><dt>Jatuh tempo</dt><dd>{village?.jatuh_tempo||'-'}</dd></div>
     </dl>
    </div>
-   <Link href="/" className="font-semibold text-white underline underline-offset-4">Kembali ke portal warga</Link>
+   <Link href="/" className="inline-flex items-center min-h-11 font-semibold text-white underline underline-offset-4">Kembali ke portal warga</Link>
   </section>
   <main className="login-main">
    <form onSubmit={e=>{e.preventDefault();form.post('/login')}} className="w-full max-w-sm space-y-4">
