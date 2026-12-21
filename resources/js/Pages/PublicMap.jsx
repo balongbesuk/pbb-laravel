@@ -67,15 +67,14 @@ export default function PublicMap() {
     }
   }, [show.satellite, region])
 
-  return <section className="card p-5">
-    <h2 className="text-xl font-extrabold">Peta Wilayah</h2>
-    <p className="text-sm text-slate-600 mt-1 mb-3" role="status">{info}</p>
-    <div className="relative w-full rounded-lg border border-slate-300 overflow-hidden" style={{ height: '55vh', minHeight: 340 }}>
+  return <div className="panel overflow-hidden">
+    <p className="px-4 py-3 text-sm text-slate-700 border-b border-slate-200" role="status">{info}</p>
+    <div className="relative w-full overflow-hidden" style={{ height: '58vh', minHeight: 360 }}>
       <div ref={mapRef} className="absolute inset-0 z-0" />
       <NextLayerPanel layers={layers} onZoom={d => d > 0 ? mapObjRef.current?.zoomIn() : mapObjRef.current?.zoomOut()} />
       <NextMapLegend />
     </div>
     {detail && <RegionUnpaidDialog region={detail} endpoint="/api-peta/belum-bayar" onClose={() => setDetail(null)} />}
-    <p className="text-xs text-slate-600 mt-3">DS Desa · DN Dusun · RW · RT · ikon peta = Blok PBB. Warna wilayah menunjukkan persentase pelunasan.</p>
-  </section>
+    <p className="text-xs text-slate-600 px-4 py-3 border-t border-slate-200">DS Desa · DN Dusun · RW · RT · ikon peta = Blok PBB. Warna wilayah menunjukkan persentase pelunasan.</p>
+  </div>
 }

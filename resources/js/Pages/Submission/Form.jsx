@@ -34,15 +34,12 @@ function ChoiceGroup({label,options,value,onChange,cols='grid-cols-2 sm:grid-col
 }
 
 function Steps({labels,step,skipped}){
-  return <ol aria-label="Langkah pengisian" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-slate-100 px-4 py-3">
+  return <ol aria-label="Langkah pengisian" className="step-list">
     {labels.map((label,i)=>{
       const n=i+1, done=step>n, active=step===n, skip=skipped===n
-      return <li key={label} className="flex items-center gap-2" aria-current={active?'step':undefined}>
-        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${active?'bg-[#14532d] text-white':done&&!skip?'bg-emerald-700 text-white':'bg-slate-300 text-slate-700'}`}>
-          {done&&!skip?<Check size={16}/>:n}</span>
-        <span className={`text-xs font-extrabold uppercase tracking-wide ${active?'text-slate-900':'text-slate-600'} ${active?'':'hidden sm:inline'}`}>
-          {label}{skip&&done?' (dilewati)':''}</span>
-        {n<labels.length&&<ChevronRight size={16} className="text-slate-400" aria-hidden="true"/>}
+      return <li key={label} data-state={active?'active':done?'done':'todo'} aria-current={active?'step':undefined}>
+        <span className="step-dot">{done&&!skip?<Check size={15}/>:n}</span>
+        <span className="step-name">{label}{skip&&done?' (dilewati)':''}</span>
       </li>})}
   </ol>
 }
@@ -385,24 +382,30 @@ export default function Form({village: villageProp,initialType,tax=null,flash: f
   const code=flash?.submission_code
   const successType=flash?.submission_type||type
 
-  const header=<header className="mx-auto flex w-full max-w-4xl flex-wrap items-center gap-3 px-4 py-5">
-    {village.logo_url
-      ?<img src={village.logo_url} alt={`Logo Desa ${village.nama_desa||''}`} width={44} height={44} className="h-11 w-11 rounded-lg bg-white object-contain p-1 border border-slate-200"/>
-      :<div className="rounded-lg bg-[#14532d] text-white p-2"><Landmark aria-hidden="true"/></div>}
-    <div className="min-w-0">
-      <div className="font-extrabold">PBB Manager</div>
-      <div className="text-xs text-slate-600">Desa {village.nama_desa}{village.kecamatan?` · ${village.kecamatan}`:''}{village.kabupaten?` · ${village.kabupaten}`:''}</div>
-    </div>
-    <Link href="/" className="btn btn-light ml-auto">Kembali ke Portal</Link>
-  </header>
+  const header=<>
+    <div className="gov-strip"><div className="wrap">
+      <span><b>Desa {village.nama_desa}</b>{village.kecamatan?` · Kecamatan ${village.kecamatan}`:''}{village.kabupaten?` · ${village.kabupaten}`:''}</span>
+      <span className="ml-auto">Layanan pengajuan PBB</span>
+    </div></div>
+    <header className="masthead"><div className="wrap">
+      {village.logo_url
+        ?<img src={village.logo_url} alt={`Logo Desa ${village.nama_desa||''}`} width={44} height={44} className="h-11 w-11 object-contain"/>
+        :<div className="brand-mark"><Landmark size={24} aria-hidden="true"/></div>}
+      <div className="min-w-0 flex-1">
+        <div className="brand-name">PBB Manager</div>
+        <div className="brand-sub">Pengajuan PBB Desa {village.nama_desa}</div>
+      </div>
+      <Link href="/" className="btn btn-light ml-auto">Kembali ke Portal</Link>
+    </div></header>
+  </>
 
   if(code&&!successDismissed){
     const enc=encodeURIComponent(code)
-    return <div className="min-h-screen bg-[#f4f6f4]">
+    return <div className="min-h-screen">
       <Head title="Pengajuan Terkirim"/>
       {header}
-      <main className="mx-auto w-full max-w-3xl px-4 pb-16">
-        <section className="card p-6 text-center sm:p-8">
+      <main className="wrap py-6 sm:py-8 pb-16">
+        <section className="panel max-w-3xl mx-auto p-6 text-center sm:p-8">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-800"><Check size={32}/></div>
           <h1 className="mt-4 text-2xl font-extrabold">Pengajuan Terkirim ke Desa</h1>
           {flash.success&&<p className="mt-2 text-sm text-slate-600">{flash.success}</p>}
@@ -430,39 +433,50 @@ export default function Form({village: villageProp,initialType,tax=null,flash: f
 
   const inputCls=id=>`input mt-1 ${error?.id===id?'border-rose-600 ring-2 ring-rose-200':''}`
 
-  return <div className="min-h-screen bg-[#f4f6f4]">
+  return <div className="min-h-screen">
     <Head title={titles[type]}/>
     {header}
-    <main className="mx-auto w-full max-w-4xl px-4 pb-16">
-      <section className="card p-4 sm:p-6">
-        <h1 className="text-2xl font-extrabold">{titles[type]}</h1>
-        <p className="mt-1 text-sm text-slate-600">
+    <main className="wrap py-6 sm:py-8 pb-16">
+      <div className="mb-6">
+        <div className="crumb">Layanan mandiri · Pengajuan</div>
+        <h1 className="page-title mt-1">{titles[type]}</h1>
+        <p className="mt-1 text-slate-700 max-w-2xl">
           Isi formulir langkah demi langkah, periksa preview dokumen, lalu kirim ke Desa {village.nama_desa}.
           {tax?' Data objek terisi dari hasil pencarian NOP Anda.':''}
         </p>
-
-        <nav aria-label="Pilih layanan" className="mt-4 grid grid-cols-3 gap-2">
-          {[['BARU','Baru'],['MUTASI','Mutasi/Pecah'],['SPOP','SPOP/LSPOP']].map(([t,label])=>{
-            const active=t==='MUTASI'?(type==='MUTASI'||type==='PECAH'):type===t
-            return <button key={t} type="button" aria-pressed={active}
-              onClick={()=>switchType(t==='MUTASI'?(type==='PECAH'?'PECAH':'MUTASI'):t)}
-              className={`min-h-11 rounded-xl border px-2 py-2 text-sm font-extrabold ${active
-                ?'border-[#14532d] bg-[#14532d] text-white'
-                :'border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>{label}</button>})}
-        </nav>
-
-        {(type==='MUTASI'||type==='PECAH')&&<div className="mt-3">
-          <ChoiceGroup label="Jenis perubahan" cols="grid-cols-2" value={type}
-            options={[{value:'MUTASI',label:'Mutasi (balik nama)'},{value:'PECAH',label:'Pecah SPPT'}]}
-            onChange={t=>{
-              if(t==='MUTASI'&&mut.baru.length>1)
-                return fail('Hapus objek baru sampai tersisa 1 untuk kembali ke Mutasi, atau tetap di Pecah SPPT.')
-              switchType(t)
-            }}/>
-        </div>}
-
-        <div className="mt-4"><Steps labels={stepLabels} step={step}
-          skipped={type==='SPOP'&&spop.jenisTanah==='TANAH_KOSONG'?3:undefined}/></div>
+      </div>
+      <div className="wizard">
+        <aside className="wizard-rail" aria-label="Layanan dan langkah pengisian">
+          <div className="nav-group-label">Pilih layanan</div>
+          <nav aria-label="Pilih layanan">
+            {[['BARU','Pengajuan Baru'],['MUTASI','Mutasi / Pecah'],['SPOP','SPOP / LSPOP']].map(([t,label])=>{
+              const active=t==='MUTASI'?(type==='MUTASI'||type==='PECAH'):type===t
+              return <button key={t} type="button" aria-pressed={active} className="rail-tab"
+                onClick={()=>switchType(t==='MUTASI'?(type==='PECAH'?'PECAH':'MUTASI'):t)}>{label}</button>})}
+          </nav>
+          {(type==='MUTASI'||type==='PECAH')&&<div className="px-4 py-3 border-t border-slate-200">
+            <ChoiceGroup label="Jenis perubahan" cols="grid-cols-1" value={type}
+              options={[{value:'MUTASI',label:'Mutasi (balik nama)'},{value:'PECAH',label:'Pecah SPPT'}]}
+              onChange={t=>{
+                if(t==='MUTASI'&&mut.baru.length>1)
+                  return fail('Hapus objek baru sampai tersisa 1 untuk kembali ke Mutasi, atau tetap di Pecah SPPT.')
+                switchType(t)
+              }}/>
+          </div>}
+          <div className="border-t border-slate-200 py-2">
+            <div className="nav-group-label">Langkah pengisian</div>
+            <Steps labels={stepLabels} step={step}
+              skipped={type==='SPOP'&&spop.jenisTanah==='TANAH_KOSONG'?3:undefined}/>
+          </div>
+          <p className="px-4 py-3 border-t border-slate-200 text-[13px] text-slate-600">
+            Dokumen hasil pengajuan dicetak dan dibawa ke kantor desa bersama berkas fisik.</p>
+        </aside>
+        <section className="panel min-w-0">
+          <div className="panel-head">
+            <h2>{stepLabels[step-1]}</h2>
+            <span className="ml-auto text-sm font-semibold text-slate-600">Langkah {step} dari {stepLabels.length}</span>
+          </div>
+          <div className="panel-body">
 
         {error&&<div ref={errorRef} role="alert" className="mt-4 rounded-xl border border-rose-300 bg-rose-50 p-3 font-semibold text-rose-800">{error.msg}</div>}
         {Object.entries(serverErrors||{}).map(([k,v])=>
@@ -800,7 +814,7 @@ export default function Form({village: villageProp,initialType,tax=null,flash: f
         </div>}
 
         {/* ---------- Navigasi langkah ---------- */}
-        <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-5">
+        <div className="action-bar">
           {step>1&&<button type="button" className="btn btn-light" onClick={back}>
             <ChevronLeft size={18}/> Kembali</button>}
           <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
@@ -817,7 +831,9 @@ export default function Form({village: villageProp,initialType,tax=null,flash: f
             </>}
           </div>
         </div>
-      </section>
+          </div>
+        </section>
+      </div>
     </main>
 
     {showAreaWarning&&<div role="dialog" aria-modal="true" aria-labelledby="peringatan-luas"

@@ -37,35 +37,48 @@ export default function Status(props){
   const tanggal=submission?.created_at||submission?.tanggal||submission?.updated_at
   const enc=encodeURIComponent(submission?.code||initialCode)
 
-  return <div className="min-h-screen bg-[#f4f6f4]">
+  return <div className="min-h-screen">
     <Head title="Cek Status Pengajuan"/>
-    <header className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-3 px-4 py-5">
+    <div className="gov-strip"><div className="wrap">
+      <span><b>Desa {village.nama_desa}</b>{village.kecamatan?` · Kecamatan ${village.kecamatan}`:''}{village.kabupaten?` · ${village.kabupaten}`:''}</span>
+      <span className="ml-auto">Layanan pengajuan PBB</span>
+    </div></div>
+    <header className="masthead"><div className="wrap">
       {village.logo_url
-        ?<img src={village.logo_url} alt={`Logo Desa ${village.nama_desa||''}`} width={44} height={44} className="h-11 w-11 rounded-lg bg-white object-contain p-1 border border-slate-200"/>
-        :<div className="rounded-lg bg-[#14532d] text-white p-2"><Landmark aria-hidden="true"/></div>}
-      <div className="min-w-0">
-        <div className="font-extrabold">PBB Manager</div>
-        <div className="text-xs text-slate-600">Desa {village.nama_desa}{village.kecamatan?` · ${village.kecamatan}`:''}{village.kabupaten?` · ${village.kabupaten}`:''}</div>
+        ?<img src={village.logo_url} alt={`Logo Desa ${village.nama_desa||''}`} width={44} height={44} className="h-11 w-11 object-contain"/>
+        :<div className="brand-mark"><Landmark size={24} aria-hidden="true"/></div>}
+      <div className="min-w-0 flex-1">
+        <div className="brand-name">PBB Manager</div>
+        <div className="brand-sub">Status pengajuan Desa {village.nama_desa}</div>
       </div>
       <Link href="/" className="btn btn-light ml-auto">Kembali ke Portal</Link>
-    </header>
+    </div></header>
 
-    <main className="mx-auto w-full max-w-3xl px-4 pb-16">
-      <section className="card p-6 sm:p-8">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold">
-          <SearchCheck className="text-emerald-800" aria-hidden="true"/> Cek Status Pengajuan</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Masukkan kode pengajuan yang Anda terima sesudah mengirim formulir ke desa.</p>
+    <main className="wrap py-6 sm:py-8 pb-16">
+      <div className="mb-6">
+        <div className="crumb">Layanan mandiri · Pengajuan</div>
+        <h1 className="page-title mt-1">Cek Status Pengajuan</h1>
+        <p className="mt-1 text-slate-700">Masukkan kode pengajuan yang Anda terima sesudah mengirim formulir ke desa.</p>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-12 items-start">
+      <section className="panel lg:col-span-5">
+        <div className="panel-head"><h2 className="flex items-center gap-2"><SearchCheck size={19} className="text-emerald-800" aria-hidden="true"/> Kode pengajuan</h2></div>
+        <div className="panel-body">
 
-        <form method="get" action="/pengajuan/status" className="mt-5 flex flex-col gap-2 sm:flex-row">
+        <form method="get" action="/pengajuan/status" className="flex flex-col gap-3">
           <div className="flex-1">
             <label htmlFor="kode-pengajuan" className="block text-sm font-bold">Kode Pengajuan</label>
             <input id="kode-pengajuan" name="code" className="input mt-1 font-mono uppercase"
               placeholder="Misal: PGJ-2026-0001" autoComplete="off" required
               value={code} onChange={e=>setCode(e.target.value)}/></div>
-          <button type="submit" className="btn btn-green sm:self-end">Cek Status</button>
+          <button type="submit" className="btn btn-green w-full">Cek Status</button>
         </form>
 
+        </div>
+      </section>
+      <section className="lg:col-span-7" aria-label="Hasil status pengajuan">
+        {!searched&&<div className="notice"><SearchCheck size={18} className="shrink-0" aria-hidden="true"/>
+          <p>Hasil status tampil di sini sesudah kode pengajuan dimasukkan.</p></div>}
         {(props.message||flash.error)&&<div role="alert"
           className="mt-4 rounded-xl border border-rose-300 bg-rose-50 p-3 font-semibold text-rose-800">
           {props.message||flash.error}</div>}
@@ -76,7 +89,7 @@ export default function Status(props){
           <p className="mt-1 text-sm">Periksa kembali kode pengajuan Anda, termasuk huruf dan tanda hubungnya.</p>
         </div>}
 
-        {submission&&<div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-5">
+        {submission&&<div className="panel p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-xs font-bold uppercase tracking-wide text-slate-600">Kode Pengajuan</p>
@@ -110,6 +123,7 @@ export default function Status(props){
           </div>
         </div>}
       </section>
+      </div>
     </main>
   </div>
 }
