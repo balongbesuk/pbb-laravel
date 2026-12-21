@@ -2,6 +2,7 @@ import Layout from '../Layout'
 import { Head, useForm, usePage, router } from '@inertiajs/react'
 import { useEffect, useRef, useState } from 'react'
 import 'leaflet/dist/leaflet.css'
+import { addBaseTileLayer } from '../baseTileLayer'
 
 const COLORS = { LUNAS: '#059669', BELUM_LUNAS: '#d97706', TIDAK_TERBIT: '#71717a', SUSPEND: '#e11d48' }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -22,9 +23,7 @@ export default function Gis() {
         if (cancelled) return
         const L = mod.default; leafletRef.current = L
         const map = L.map(mapRef.current).setView([-7.55, 112.23], 14)
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19, attribution: '&copy; OpenStreetMap',
-        }).addTo(map)
+        addBaseTileLayer(L, map)
         geo.features?.forEach((ft, i) => { ft.properties = { ...(ft.properties || {}), _index: i } })
         const layer = L.geoJSON(geo, {
           style: feature => {

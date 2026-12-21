@@ -31,8 +31,7 @@ export default function Portal({siteKey,turnstileEnabled,results,message,publicM
               <input className="input pl-11 !h-12 !rounded-2xl text-slate-900" value={form.data.q} onChange={e=>form.setData('q',e.target.value)} placeholder="Misal: 35.17.118... atau NAMA ANDA" maxLength={30} required/></div>
             <button className="btn btn-green !h-12 sm:w-32 !rounded-2xl" disabled={form.processing}>{form.processing?'Mencari…':'Cari Data'}</button>
           </div>
-          {siteKey?<div ref={box} className="flex justify-center min-h-[65px]"/>:
-            <div className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-3">Mode lokal: Turnstile belum dikonfigurasi. Isi TURNSTILE_SITE_KEY dan TURNSTILE_SECRET_KEY untuk mengaktifkannya.</div>}
+          {siteKey&&<div ref={box} className="flex justify-center min-h-[65px]"/>}
           {errors.q&&<p className="text-rose-400 text-sm">{errors.q}</p>}
         </form>
         <div className="mt-5 flex gap-3 text-left text-xs bg-amber-50/10 border border-amber-500/30 text-amber-200 rounded-2xl p-4"><Info className="shrink-0" size={18}/>

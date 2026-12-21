@@ -50,6 +50,19 @@ class PublicMapTest extends TestCase {
   ])->assertRedirect()->assertSessionHas('success');
   $this->assertFalse($this->cfg->fresh()->enable_public_gis);
  }
+ public function test_tile_layer_sends_referrer_and_portal_hides_turnstile_warning(): void {
+  // Kebijakan tile OSM: tanpa Referer tile diblokir 403, padahal header
+  // global Referrer-Policy same-origin menahannya. Tile wajib origin-only.
+  $tile=file_get_contents(resource_path('js/baseTileLayer.js'));
+  $this->assertStringContainsString("referrerPolicy: 'strict-origin-when-cross-origin'",$tile);
+  $this->assertStringContainsString('openstreetmap.org/copyright',$tile);
+  foreach(['js/Pages/PublicMap.jsx','js/Pages/Gis.jsx'] as $page)
+   $this->assertStringContainsString('addBaseTileLayer',file_get_contents(resource_path($page)));
+  // Peringatan konfigurasi Turnstile tidak boleh tampil ke publik.
+  $portal=file_get_contents(resource_path('js/Pages/Portal.jsx'));
+  $this->assertStringNotContainsString('Mode lokal',$portal);
+  $this->assertStringNotContainsString('TURNSTILE_SECRET_KEY',$portal);
+ }
  public function test_public_map_rate_limited(): void {
   for($i=0;$i<30;$i++) $this->getJson('/api-peta/publik')->assertOk();
   $this->getJson('/api-peta/publik')->assertStatus(429);

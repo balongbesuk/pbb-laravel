@@ -11,7 +11,7 @@ belum terhubung ke data produksi, dan tidak mengubah repo utama.
   petugas penarik.
 - Cloudflare Turnstile: widget tampil bila `TURNSTILE_SITE_KEY` terisi dan
   token diverifikasi server bila `TURNSTILE_SECRET_KEY` terisi. Tanpa kunci
-  portal masuk mode lokal dan menampilkan peringatan.
+  portal tetap jalan tanpa peringatan konfigurasi ke publik.
 - PIN kwitansi: 4 digit nomor urut NOP (sebelum digit akhir) atau 4 digit
   absolut terakhir, sama seperti versi Next.js. Kwitansi A6 siap cetak /
   simpan PDF dari browser.
@@ -80,7 +80,9 @@ php artisan test
   halaman GIS) menampilkan poligon dari GeoJSON unggahan admin, berwarna
   menurut status bayar tahun berjalan, popup bidang, pencarian nama/NOP.
   Data hanya disajikan ke petugas login (`/api-peta/wp`, no-store),
-  PENGGUNA ditolak. Peta dasar OpenStreetMap (butuh internet untuk tile).
+  PENGGUNA ditolak. Peta dasar OpenStreetMap (butuh internet untuk tile;
+  request tile mengirim Referer origin-only sesuai kebijakan tile OSM,
+  kalau tidak tile diblokir 403).
   Edit poligon: ADMIN klik bidang → "Edit titik poligon", geser penanda,
   simpan (`PUT /peta/poligon`). Server memvalidasi geometri (cincin tertutup,
   koordinat sah, maks 5000 titik), mencocokkan NOP bidang, membuat cadangan
