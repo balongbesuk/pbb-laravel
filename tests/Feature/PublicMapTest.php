@@ -63,6 +63,24 @@ class PublicMapTest extends TestCase {
   $this->assertStringNotContainsString('Mode lokal',$portal);
   $this->assertStringNotContainsString('TURNSTILE_SECRET_KEY',$portal);
  }
+ public function test_public_and_officer_map_carry_region_layers(): void {
+  // Layer desa/dusun/RW/RT/blok untuk toggle+filter; publik tetap tersensor.
+  $this->getJson('/api-peta/publik')->assertOk()
+   ->assertJsonPath('features.0.properties.desa','Uji')
+   ->assertJsonPath('features.0.properties.dusun','Krajan')
+   ->assertJsonPath('features.0.properties.rw','02')
+   ->assertJsonPath('features.0.properties.rt','01')
+   ->assertJsonPath('features.0.properties.blok','006');
+  $admin=User::first();
+  $this->actingAs($admin)->getJson('/api-peta/wp')->assertOk()
+   ->assertJsonPath('features.0.properties.dusun','Krajan')
+   ->assertJsonPath('features.0.properties.rw','02')
+   ->assertJsonPath('features.0.properties.nama_wp','Budi Santoso');
+  $panel=file_get_contents(resource_path('js/MapLayerControl.jsx'));
+  foreach(['Desa','Dusun','RW','RT','Blok'] as $label) $this->assertStringContainsString($label,$panel);
+  foreach(['js/Pages/PublicMap.jsx','js/Pages/Gis.jsx'] as $page)
+   $this->assertStringContainsString('MapLayerPanel',file_get_contents(resource_path($page)));
+ }
  public function test_public_map_rate_limited(): void {
   for($i=0;$i<30;$i++) $this->getJson('/api-peta/publik')->assertOk();
   $this->getJson('/api-peta/publik')->assertStatus(429);

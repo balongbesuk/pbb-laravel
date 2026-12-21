@@ -37,6 +37,8 @@ class PortalController extends Controller {
     'nama'=>$this->maskName((string)($t?->nama_wp ?? $p['name'] ?? $p['nama_wp'] ?? 'Bidang')),
     'nop'=>$nop?$this->maskNop($nop):null,
     'blok'=>isset($p['blok'])?(string)$p['blok']:null,
+    // Layer wilayah untuk toggle/filter peta (bukan data pribadi).
+    'desa'=>$cfg->nama_desa ?: null,'dusun'=>$t?->dusun,'rw'=>$t?->rw,'rt'=>$t?->rt,
     'wilayah'=>$t?trim(($t->dusun?"Dusun {$t->dusun}":'').($t->rt?" RT {$t->rt}":'').($t->rw?" RW {$t->rw}":'')) ?: null:null,
     'payment_status'=>$t?->payment_status,
     'nominal'=>$cfg->show_nominal_pajak && $t ? $t->sisa_tagihan : null,

@@ -2,13 +2,17 @@ import { useEffect, useRef, useState } from 'react'
 import 'leaflet/dist/leaflet.css'
 import { rp } from '../Layout'
 import { addBaseTileLayer } from '../baseTileLayer'
+import { useMapLayers, MapLayerPanel, applyLayers } from '../MapLayerControl'
 
 const COLORS = { LUNAS: '#059669', BELUM_LUNAS: '#d97706', TIDAK_TERBIT: '#71717a', SUSPEND: '#e11d48' }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 
 export default function PublicMap() {
-  const mapRef = useRef(null)
+  const mapRef = useRef(null), layerRef = useRef(null)
   const [info, setInfo] = useState('Memuat peta publik…')
+  const [features, setFeatures] = useState([])
+  const layers = useMapLayers(features)
+  useEffect(() => { applyLayers(layerRef.current, layers, COLORS) }, [layers.level, layers.hidden, features])
   useEffect(() => {
     let cancelled = false, map
     Promise.all([import('leaflet'), fetch('/api-peta/publik').then(r => { if (!r.ok) throw new Error(r.status); return r.json() })])
@@ -32,6 +36,7 @@ export default function PublicMap() {
               + (p.nominal !== null && p.nominal !== undefined ? `<br/>Sisa tagihan: ${esc(rp(p.nominal))}` : ''))
           },
         }).addTo(map)
+        layerRef.current = layer; setFeatures(geo.features || [])
         const n = geo.features?.length || 0
         requestAnimationFrame(() => { map.invalidateSize(); if (n && layer.getBounds().isValid()) map.fitBounds(layer.getBounds(), { padding: [20, 20] }) })
         setInfo(n ? `${n} bidang terpetakan. Nama dan NOP disensor untuk privasi warga.` : 'Belum ada poligon peta.')
@@ -47,6 +52,7 @@ export default function PublicMap() {
         <span className="inline-block w-3.5 h-3.5 rounded" style={{ background: c }} />{k.replace('_', ' ')}</span>)}
       <span className="flex items-center gap-1.5"><span className="inline-block w-3.5 h-3.5 rounded bg-blue-600" />Tanpa data</span>
     </div>
+    <MapLayerPanel layers={layers} dark />
     <div ref={mapRef} className="w-full rounded-2xl border border-white/10 z-0" style={{ height: '55vh', minHeight: 340 }} />
   </section>
 }

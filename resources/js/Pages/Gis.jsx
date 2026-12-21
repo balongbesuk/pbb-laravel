@@ -3,6 +3,7 @@ import { Head, useForm, usePage, router } from '@inertiajs/react'
 import { useEffect, useRef, useState } from 'react'
 import 'leaflet/dist/leaflet.css'
 import { addBaseTileLayer } from '../baseTileLayer'
+import { useMapLayers, MapLayerPanel, applyLayers } from '../MapLayerControl'
 
 const COLORS = { LUNAS: '#059669', BELUM_LUNAS: '#d97706', TIDAK_TERBIT: '#71717a', SUSPEND: '#e11d48' }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -15,6 +16,9 @@ export default function Gis() {
   const mapRef = useRef(null), layerRef = useRef(null), leafletRef = useRef(null)
   const editRef = useRef(null) // {markers:[], layer}
   const f = useForm({ file: null })
+  const [features, setFeatures] = useState([])
+  const layers = useMapLayers(features)
+  useEffect(() => { applyLayers(layerRef.current, layers, COLORS) }, [layers.level, layers.hidden, features])
 
   useEffect(() => {
     let cancelled = false, map
@@ -34,7 +38,8 @@ export default function Gis() {
             const p = feature.properties || {}
             const canEdit = auth.user.role === 'ADMIN' && feature.geometry?.type === 'Polygon'
             lyr.bindPopup(`<b>${esc(p.name || p.nama_wp || 'Bidang')}</b><br/>NOP: ${esc(p.fullNop || p.nop || '-')}`
-              + `<br/>Blok: ${esc(p.blok || '-')}<br/>Status: ${esc(p.payment_status || 'tidak ada data tahun ini')}`
+              + `<br/>${esc([p.desa && 'Desa ' + p.desa, p.dusun && 'Dusun ' + p.dusun, p.rw && 'RW ' + p.rw, p.rt && 'RT ' + p.rt, p.blok && 'Blok ' + p.blok].filter(Boolean).join(' · ') || '-')}`
+              + `<br/>Status: ${esc(p.payment_status || 'tidak ada data tahun ini')}`
               + (canEdit ? `<br/><button data-edit-polygon="${p._index}" class="font-bold text-emerald-700 mt-1">Edit titik poligon</button>` : ''))
             lyr.on('popupopen', e => {
               const btn = e.popup.getElement()?.querySelector('[data-edit-polygon]')
@@ -42,7 +47,7 @@ export default function Gis() {
             })
           },
         }).addTo(map)
-        layerRef.current = layer
+        layerRef.current = layer; setFeatures(geo.features || [])
         const n = geo.features?.length || 0
         requestAnimationFrame(() => { map.invalidateSize(); if (n && layer.getBounds().isValid()) map.fitBounds(layer.getBounds(), { padding: [20, 20] }) })
         setInfo(n ? `${n} bidang terpetakan (data privat, hanya petugas).` : 'Belum ada poligon. Admin dapat mengunggah GeoJSON.')
@@ -88,12 +93,12 @@ export default function Gis() {
     e.preventDefault()
     const q = query.trim().toLowerCase(); if (!q || !layerRef.current) return
     let found = null
-    layerRef.current.eachLayer(lyr => {
+    ;(layerRef.current._allLayers || []).forEach(lyr => {
       const p = lyr.feature?.properties || {}
       const hay = `${p.name || ''} ${p.nama_wp || ''} ${p.fullNop || ''} ${p.nop || ''}`.toLowerCase()
       if (!found && hay.includes(q)) found = lyr
     })
-    if (found) { found._map?.fitBounds(found.getBounds(), { maxZoom: 18 }); found.openPopup() }
+    if (found) { if (!layerRef.current.hasLayer(found)) layerRef.current.addLayer(found); found._map?.fitBounds(found.getBounds(), { maxZoom: 18 }); found.openPopup() }
     else setInfo(`Tidak ketemu: ${query}`)
   }
 
@@ -111,6 +116,7 @@ export default function Gis() {
           <span className="inline-block w-3.5 h-3.5 rounded" style={{ background: c }} />{k.replace('_', ' ')}</span>)}
         <span className="flex items-center gap-1.5"><span className="inline-block w-3.5 h-3.5 rounded bg-blue-600" />Tanpa data</span>
       </div>
+      <MapLayerPanel layers={layers} />
       {editing && <div className="flex flex-wrap items-center gap-3 mb-3 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3">
         <span className="font-semibold mr-auto">Mengedit: {editing.name} ({editing.nop || '-'})</span>
         <button className="btn btn-green" onClick={saveEdit}>Simpan Poligon</button>

@@ -61,13 +61,20 @@ class ModuleController extends Controller {
   if (!is_file($path)) return response()->json(['type'=>'FeatureCollection','features'=>[]]);
   $geo=json_decode(file_get_contents($path),true);
   if (!is_array($geo)) return response()->json(['type'=>'FeatureCollection','features'=>[]]);
-  // Perkaya status bayar tahun berjalan (hanya status, tanpa nama) untuk pewarnaan peta.
-  $tahun=VillageConfig::current()->tahun_pajak;
-  $status=TaxData::where('tahun',$tahun)->pluck('payment_status','nop')
-   ->mapWithKeys(fn($v,$k)=>[preg_replace('/\D/','',$k)=>$v]);
+  // Perkaya status bayar + layer wilayah (desa/dusun/RW/RT) tahun berjalan
+  // untuk pewarnaan dan toggle/filter layer peta petugas.
+  $cfg=VillageConfig::current();
+  $tax=TaxData::where('tahun',$cfg->tahun_pajak)->get()
+   ->keyBy(fn($t)=>preg_replace('/\D/','',$t->nop));
   foreach($geo['features']??[] as $i=>$f){
    $nop=preg_replace('/\D/','',(string)($f['properties']['fullNop']??$f['properties']['nop']??''));
-   $geo['features'][$i]['properties']['payment_status']=$status[$nop]??null;
+   $t=$tax[$nop]??null;
+   $geo['features'][$i]['properties']['payment_status']=$t?->payment_status;
+   $geo['features'][$i]['properties']['desa']=$cfg->nama_desa ?: null;
+   $geo['features'][$i]['properties']['dusun']=$t?->dusun;
+   $geo['features'][$i]['properties']['rw']=$t?->rw;
+   $geo['features'][$i]['properties']['rt']=$t?->rt;
+   if ($t) $geo['features'][$i]['properties']['nama_wp']=$t->nama_wp;
   }
   return response()->json($geo,200,['Content-Type'=>'application/geo+json','Cache-Control'=>'private, no-store']);
  }
