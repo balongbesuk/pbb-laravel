@@ -153,4 +153,19 @@ class PublicMapTest extends TestCase {
    $this->assertStringContainsString($endpoint,$src);
   }
  }
+ public function test_gis_report_derives_blok_from_nop(): void {
+  // Regresi error 500 Laporan GIS: tax_data tidak punya kolom blok,
+  // kelompok blok diturunkan dari segmen NOP sebelum '-'.
+  TaxData::create(['nop'=>'35.17.040.019.007-0095.0','nama_wp'=>'Siti Aminah','alamat_objek'=>'Jl Uji 2',
+   'ketetapan'=>50000,'sisa_tagihan'=>0,'tahun'=>2026,'dusun'=>'Krajan','rt'=>'01','rw'=>'02','payment_status'=>'LUNAS']);
+  $admin=User::first();
+  $this->actingAs($admin)->get('/laporan-gis?tahun=2026')->assertOk()
+   ->assertInertia(fn($page)=>$page->component('GisReport')
+    ->where('perBlok.0.label','006')->where('perBlok.0.total',1)
+    ->where('perBlok.0.belum',1)->where('perBlok.0.terpetakan',1)
+    ->where('perBlok.1.label','007')->where('perBlok.1.total',1)
+    ->where('perBlok.1.lunas',1)->where('perBlok.1.terpetakan',0));
+  $this->actingAs($admin)->get('/laporan-gis/excel?tahun=2026')->assertOk();
+  $this->actingAs($admin)->get('/laporan-gis/pdf?tahun=2026')->assertOk();
+ }
 }

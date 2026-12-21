@@ -10,12 +10,20 @@ class GisParityController extends Controller {
  private function geo(): array { $p=$this->mapPath(); $g=$p?json_decode(file_get_contents($p),true):null; return is_array($g)&&isset($g['features'])?$g:['type'=>'FeatureCollection','features'=>[]]; }
  private function stats(Request $r): array { $tahun=(int)$r->integer('tahun',VillageConfig::current()->tahun_pajak); $base=TaxData::visibleTo($r->user())->where('tahun',$tahun);
   $mapped=[]; foreach($this->geo()['features'] as $f){$n=preg_replace('/\D/','',(string)($f['properties']['fullNop']??$f['properties']['nop']??'')); if($n)$mapped[$n]=1;}
+  // Blok bukan kolom tax_data: turunkan dari 3 digit segmen NOP sebelum '-',
+  // sama seperti regionStats() dan regionUnpaid().
+  $blokSql="case when instr(nop,'-')>3 then substr(nop,instr(nop,'-')-3,3) else null end";
+  $blokDariNop=function($nop){$p=strpos((string)$nop,'-'); return $p!==false&&$p>=3?substr((string)$nop,$p-3,3):'-';};
+  $labelDari=function($t,$col) use($blokDariNop){$v=$col==='blok'?$blokDariNop($t->nop):trim((string)($t->$col??'')); return $v!==''?$v:'-';};
+  $cnt=[]; foreach((clone $base)->get(['nop','dusun','rt','rw']) as $t){
+   if(!isset($mapped[preg_replace('/\D/','',$t->nop)])) continue;
+   foreach(['dusun','rt','rw','blok'] as $col){$k=$labelDari($t,$col);$cnt[$col][$k]=($cnt[$col][$k]??0)+1;}
+  }
   $out=['tahun'=>$tahun];
   foreach(['dusun'=>'perDusun','rt'=>'perRt','rw'=>'perRw','blok'=>'perBlok'] as $col=>$key){
-   $rows=(clone $base)->selectRaw("coalesce($col,'-') label,count(*) total,sum(case when payment_status='LUNAS' then 1 else 0 end) lunas,sum(case when payment_status='BELUM_LUNAS' then 1 else 0 end) belum,sum(ketetapan) target,sum(pembayaran) terbayar,sum(sisa_tagihan) sisa")->groupBy($col)->orderBy($col)->get();
-   // terpetakan per kelompok
-   $tax=(clone $base)->get(['nop',$col]); $cnt=[]; foreach($tax as $t){if(isset($mapped[preg_replace('/\D/','',$t->nop)])){$k=$t->$col?:'-';$cnt[$k]=($cnt[$k]??0)+1;}}
-   $out[$key]=$rows->map(fn($x)=>[$col=>$x->label,'label'=>$x->label,'total'=>(int)$x->total,'lunas'=>(int)$x->lunas,'belum'=>(int)$x->belum,'target'=>(float)$x->target,'terbayar'=>(float)$x->terbayar,'sisa'=>(float)$x->sisa,'terpetakan'=>$cnt[$x->label]??0])->values();
+   $expr=$col==='blok'?$blokSql:$col;
+   $rows=(clone $base)->selectRaw("coalesce(nullif(trim($expr),''),'-') label,count(*) total,sum(case when payment_status='LUNAS' then 1 else 0 end) lunas,sum(case when payment_status='BELUM_LUNAS' then 1 else 0 end) belum,sum(ketetapan) target,sum(pembayaran) terbayar,sum(sisa_tagihan) sisa")->groupBy('label')->orderBy('label')->get();
+   $out[$key]=$rows->map(fn($x)=>[$col=>$x->label,'label'=>$x->label,'total'=>(int)$x->total,'lunas'=>(int)$x->lunas,'belum'=>(int)$x->belum,'target'=>(float)$x->target,'terbayar'=>(float)$x->terbayar,'sisa'=>(float)$x->sisa,'terpetakan'=>$cnt[$col][$x->label]??0])->values();
   } return $out; }
  public function report(Request $r){ abort_if($r->user()->role==='PENGGUNA',403); return Inertia::render('GisReport',$this->stats($r)); }
  public function reportExcel(Request $r){ abort_if($r->user()->role==='PENGGUNA',403); $s=$this->stats($r); $rows=[['Kelompok','Wilayah','Total','Lunas','Belum','Terpetakan','Target','Terbayar','Sisa']];
